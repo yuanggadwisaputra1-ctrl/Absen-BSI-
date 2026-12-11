@@ -228,7 +228,7 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h2 class="font-bold text-[#0f294a] text-sm">Monitoring & Export Excel</h2>
-          <p class="text-[11px] text-slate-500">Approval aktif untuk: Angga, Dika, Hikam</p>
+          <p class="text-[11px] text-slate-500">Approval & Edit aktif untuk: Angga, Dika, Hikam</p>
         </div>
         <button onclick="exportAllToExcel()" class="btn-bsi text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow shrink-0">
           <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -257,11 +257,12 @@
 
       <div class="flex items-center gap-2 pt-1">
         <select id="monitorModuleSelect" onchange="toggleSummaryControls()" class="text-xs font-bold bg-[#eff4f9] border border-slate-200 rounded-xl px-3 py-2 text-[#0f294a] flex-1">
-          <option value="rekap_tim">0. Matriks Kehadiran 16 Karyawan (Harian)</option>
-          <option value="absensi">1. Log Absensi Detail (GPS & Foto)</option>
-          <option value="lab">2. Request Kebutuhan Lab (Pengadaan)</option>
-          <option value="klaim">3. Pengajuan Klaim / Reimbursement</option>
-          <option value="hr">4. Pengajuan Cuti, Izin & Lembur</option>
+          <option value="uang_makan">0. Rekap Uang Makan (Jumlah Hadir 16 Org)</option>
+          <option value="rekap_tim">1. Matriks Kehadiran Harian (16 Org)</option>
+          <option value="absensi">2. Log Absensi Detail (GPS & Foto)</option>
+          <option value="lab">3. Request Kebutuhan Lab (Pengadaan)</option>
+          <option value="klaim">4. Pengajuan Klaim / Reimbursement</option>
+          <option value="hr">5. Pengajuan Cuti, Izin & Lembur</option>
         </select>
 
         <button onclick="exportCurrentModule()" class="btn-navy text-white text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1 shrink-0">
@@ -269,13 +270,31 @@
         </button>
       </div>
 
-      <!-- Kontrol Khusus Matriks Kehadiran 16 Karyawan -->
-      <div id="teamSummaryBar" class="bg-[#eff4f9] rounded-2xl p-2.5 border border-slate-200/70 space-y-2 text-[11px]">
-        <div class="flex items-center justify-between gap-2">
-          <label for="summaryDateInput" class="font-semibold text-[#0f294a]">Tanggal Rekap:</label>
-          <input type="date" id="summaryDateInput" onchange="renderMonitorTable()" class="border border-slate-200 rounded-xl px-2.5 py-1 bg-white text-xs font-semibold text-[#0f294a]">
+      <!-- Filter Rentang Tanggal (Dari - Sampai) -->
+      <div class="bg-[#eff4f9] rounded-2xl p-2.5 border border-slate-200/70 space-y-2 text-[11px]">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-[#0f294a]">Rentang Tanggal Data</span>
+          <button type="button" onclick="resetDateRange()" class="text-[10px] font-semibold text-[#1e3a8a] underline">Hari Ini</button>
         </div>
-        <div class="flex gap-1.5 overflow-x-auto pb-0.5" id="attendanceFilterPills">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="rangeStartDate" class="text-[10px] text-slate-500 block mb-0.5">Dari Tanggal</label>
+            <input type="date" id="rangeStartDate" onchange="renderMonitorTable()" class="w-full border border-slate-200 rounded-xl px-2 py-1 bg-white text-xs font-semibold text-[#0f294a]">
+          </div>
+          <div>
+            <label for="rangeEndDate" class="text-[10px] text-slate-500 block mb-0.5">Sampai Tanggal</label>
+            <input type="date" id="rangeEndDate" onchange="renderMonitorTable()" class="w-full border border-slate-200 rounded-xl px-2 py-1 bg-white text-xs font-semibold text-[#0f294a]">
+          </div>
+        </div>
+
+        <!-- Kontrol Khusus Uang Makan -->
+        <div id="mealAllowanceBar" class="pt-1 border-t border-slate-200/70 flex items-center justify-between gap-2">
+          <label for="mealRateInput" class="font-semibold text-[#0f294a]">Tarif Uang Makan / Hari (Rp):</label>
+          <input type="number" id="mealRateInput" value="0" min="0" step="1000" onkeyup="renderMonitorTable()" onchange="renderMonitorTable()" class="w-28 border border-slate-200 rounded-xl px-2 py-1 bg-white text-xs font-bold text-right text-[#0f294a]">
+        </div>
+
+        <!-- Kontrol Khusus Matriks Kehadiran Harian -->
+        <div id="teamSummaryBar" class="hidden flex gap-1.5 overflow-x-auto pt-1">
           <button type="button" onclick="setAttFilter('ALL', this)" class="att-pill bg-[#0f294a] text-white px-2.5 py-1 rounded-full font-semibold shrink-0">Semua (16)</button>
           <button type="button" onclick="setAttFilter('LENGKAP', this)" class="att-pill bg-white text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full font-semibold shrink-0">Lengkap</button>
           <button type="button" onclick="setAttFilter('MASUK_SAJA', this)" class="att-pill bg-white text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full font-semibold shrink-0">Hanya Masuk</button>
@@ -617,6 +636,23 @@
   </div>
 </div>
 
+<!-- MODAL EDIT DATA -->
+<div id="modal-edit-record" class="fixed inset-0 bg-[#0f294a]/70 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-center">
+      <div>
+        <h3 class="font-bold text-[#0f294a] text-base" id="editModalTitle">Edit Data</h3>
+        <p class="text-[11px] text-slate-500" id="editModalSub">Perubahan tersimpan ke lokal & Supabase</p>
+      </div>
+      <button onclick="closeModal('modal-edit-record')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="editModalFields" class="space-y-2.5 text-xs"></div>
+    <button id="btnSaveEdit" onclick="saveEditedRecord()" class="w-full btn-navy text-white font-bold py-3 rounded-2xl text-sm shadow">
+      Simpan Perubahan
+    </button>
+  </div>
+</div>
+
 <div id="modal-riwayat-absen" class="fixed inset-0 bg-[#0f294a]/70 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
   <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[85vh] overflow-y-auto">
     <div class="flex justify-between items-center">
@@ -654,6 +690,7 @@
   let currentGps = { lat: null, lng: null, text: 'Belum terdeteksi', radiusStatus: '-' };
   let currentReqFilter = 'ALL';
   let currentAttFilter = 'ALL';
+  let editingContext = { moduleKey: null, id: null };
 
   const defaultOffice = { lat: -6.3455, lng: 106.6915, radius: 300 };
   const defaultSession = { name: 'Angga', div: 'Tim BSILAB', role: 'admin', loggedIn: false };
@@ -867,7 +904,38 @@
   const todayStr = new Date().toISOString().split('T')[0];
   document.getElementById('klaimDate').value = todayStr;
   document.getElementById('hrStartDate').value = todayStr;
-  document.getElementById('summaryDateInput').value = todayStr;
+  document.getElementById('rangeStartDate').value = todayStr;
+  document.getElementById('rangeEndDate').value = todayStr;
+
+  function resetDateRange() {
+    const nowDay = new Date().toISOString().split('T')[0];
+    document.getElementById('rangeStartDate').value = nowDay;
+    document.getElementById('rangeEndDate').value = nowDay;
+    renderMonitorTable();
+  }
+
+  function isWithinDateRange(dateStr, startStr, endStr) {
+    if (!dateStr) return false;
+    if (startStr && dateStr < startStr) return false;
+    if (endStr && dateStr > endStr) return false;
+    return true;
+  }
+
+  function getDateListInRange(startStr, endStr) {
+    const s = startStr || endStr || new Date().toISOString().split('T')[0];
+    const e = endStr || startStr || s;
+    if (s > e) return [s];
+    const out = [];
+    const cur = new Date(s + 'T00:00:00');
+    const last = new Date(e + 'T00:00:00');
+    let guard = 0;
+    while (cur <= last && guard < 366) {
+      out.push(cur.toISOString().split('T')[0]);
+      cur.setDate(cur.getDate() + 1);
+      guard++;
+    }
+    return out;
+  }
 
   function switchTab(tabName) {
     ['beranda', 'pengajuan', 'pantau', 'profil'].forEach(t => {
@@ -883,6 +951,7 @@
 
   function toggleSummaryControls() {
     const mod = document.getElementById('monitorModuleSelect').value;
+    document.getElementById('mealAllowanceBar').classList.toggle('hidden', mod !== 'uang_makan');
     document.getElementById('teamSummaryBar').classList.toggle('hidden', mod !== 'rekap_tim');
     renderMonitorTable();
   }
@@ -898,34 +967,78 @@
     renderMonitorTable();
   }
 
-  function buildDailyTeamSummary(absensiList, targetDate) {
-    const dateFiltered = (absensiList || []).filter(a => a.tanggal === targetDate);
+  function buildMealAllowanceSummary(absensiList, startStr, endStr, ratePerDay) {
+    const rate = Math.max(0, Number(ratePerDay) || 0);
+    const rangedLogs = (absensiList || []).filter(a => isWithinDateRange(a.tanggal, startStr, endStr));
+
     return EMPLOYEES.map(emp => {
-      const empLogs = dateFiltered.filter(a => String(a.nama || '').trim().toLowerCase() === emp.trim().toLowerCase());
-      const masuk = empLogs.find(a => a.tipe === 'Jam Masuk');
-      const keluar = empLogs.find(a => a.tipe === 'Jam Keluar');
-      let statusCode = 'BELUM';
-      let statusText = 'Belum Absen';
-      if (masuk && keluar) {
-        statusCode = 'LENGKAP';
-        statusText = 'Lengkap';
-      } else if (masuk || keluar) {
-        statusCode = 'MASUK_SAJA';
-        statusText = masuk ? 'Hanya Masuk' : 'Hanya Keluar';
-      }
-      const lastLog = empLogs[0] || null;
+      const empLogs = rangedLogs.filter(a => String(a.nama || '').trim().toLowerCase() === emp.trim().toLowerCase());
+      const uniqueDates = [...new Set(empLogs.map(x => x.tanggal).filter(Boolean))].sort();
+
+      let hariLengkap = 0;
+      let hariSatuLog = 0;
+      uniqueDates.forEach(d => {
+        const dayLogs = empLogs.filter(x => x.tanggal === d);
+        const hasIn = dayLogs.some(x => x.tipe === 'Jam Masuk');
+        const hasOut = dayLogs.some(x => x.tipe === 'Jam Keluar');
+        if (hasIn && hasOut) hariLengkap++;
+        else hariSatuLog++;
+      });
+
+      const jumlahHariHadir = uniqueDates.length;
+      const totalUangMakan = jumlahHariHadir * rate;
+
       return {
-        tanggal: targetDate,
-        nama: emp,
-        hak_akses: isAdminEmployee(emp) ? 'Admin (Approval & Setelan)' : 'Staf',
-        jam_masuk: masuk ? masuk.waktu : '-',
-        jam_keluar: keluar ? keluar.waktu : '-',
-        status_code: statusCode,
-        status_kehadiran: statusText,
-        lokasi_terakhir: lastLog ? (lastLog.lokasi || '-') : '-',
-        gps_terakhir: lastLog ? (lastLog.gps || '-') : '-'
+        dari_tanggal: startStr || '-',
+        sampai_tanggal: endStr || '-',
+        nama_karyawan: emp,
+        peran: isAdminEmployee(emp) ? 'Admin' : 'Staf',
+        jumlah_hari_hadir: jumlahHariHadir,
+        hari_lengkap_masuk_keluar: hariLengkap,
+        hari_satu_log: hariSatuLog,
+        total_log_absen: empLogs.length,
+        tarif_per_hari: rate,
+        total_uang_makan: totalUangMakan,
+        tanggal_hadir: uniqueDates.join(', ') || '-'
       };
     });
+  }
+
+  function buildRangeTeamSummary(absensiList, startStr, endStr) {
+    const dates = getDateListInRange(startStr, endStr);
+    const rows = [];
+
+    dates.forEach(d => {
+      const dateFiltered = (absensiList || []).filter(a => a.tanggal === d);
+      EMPLOYEES.forEach(emp => {
+        const empLogs = dateFiltered.filter(a => String(a.nama || '').trim().toLowerCase() === emp.trim().toLowerCase());
+        const masuk = empLogs.find(a => a.tipe === 'Jam Masuk');
+        const keluar = empLogs.find(a => a.tipe === 'Jam Keluar');
+        let statusCode = 'BELUM';
+        let statusText = 'Belum Absen';
+        if (masuk && keluar) {
+          statusCode = 'LENGKAP';
+          statusText = 'Lengkap';
+        } else if (masuk || keluar) {
+          statusCode = 'MASUK_SAJA';
+          statusText = masuk ? 'Hanya Masuk' : 'Hanya Keluar';
+        }
+        const lastLog = empLogs[0] || null;
+        rows.push({
+          tanggal: d,
+          nama: emp,
+          hak_akses: isAdminEmployee(emp) ? 'Admin (Approval & Setelan)' : 'Staf',
+          jam_masuk: masuk ? masuk.waktu : '-',
+          jam_keluar: keluar ? keluar.waktu : '-',
+          status_code: statusCode,
+          status_kehadiran: statusText,
+          lokasi_terakhir: lastLog ? (lastLog.lokasi || '-') : '-',
+          gps_terakhir: lastLog ? (lastLog.gps || '-') : '-'
+        });
+      });
+    });
+
+    return rows;
   }
 
   function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -1112,6 +1225,199 @@
     alert('Pengajuan HR berhasil dikirim!');
   }
 
+  function openEditRecordModal(moduleKey, id) {
+    if (!isAdminEmployee(getSession().name)) {
+      return alert('Hanya Angga, Dika, dan Hikam yang dapat mengedit data.');
+    }
+    const data = getLocalData();
+    const row = (data[moduleKey] || []).find(x => String(x.id) === String(id));
+    if (!row) return alert('Data tidak ditemukan.');
+
+    editingContext = { moduleKey, id };
+    const fieldsEl = document.getElementById('editModalFields');
+    const titleEl = document.getElementById('editModalTitle');
+    const subEl = document.getElementById('editModalSub');
+    subEl.textContent = `ID: ${row.id}`;
+
+    if (moduleKey === 'absensi') {
+      titleEl.textContent = 'Edit Data Absensi';
+      fieldsEl.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tanggal</label>
+            <input type="date" id="edit_tanggal" value="${row.tanggal || ''}" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Waktu (HH:MM)</label>
+            <input type="text" id="edit_waktu" value="${row.waktu || ''}" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Jenis Absen</label>
+          <select id="edit_tipe" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+            <option value="Jam Masuk" ${row.tipe === 'Jam Masuk' ? 'selected' : ''}>Jam Masuk</option>
+            <option value="Jam Keluar" ${row.tipe === 'Jam Keluar' ? 'selected' : ''}>Jam Keluar</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Lokasi Kerja</label>
+          <input type="text" id="edit_lokasi" value="${row.lokasi || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">GPS / Keterangan Lokasi</label>
+          <input type="text" id="edit_gps" value="${row.gps || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+      `;
+    } else if (moduleKey === 'lab') {
+      titleEl.textContent = 'Edit Request Kebutuhan Lab';
+      fieldsEl.innerHTML = `
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Nama Barang / Bahan</label>
+          <input type="text" id="edit_item" value="${row.item || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Jumlah</label>
+            <input type="number" id="edit_qty" value="${row.qty || 1}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Satuan</label>
+            <input type="text" id="edit_satuan" value="${row.satuan || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Est. Harga (Rp)</label>
+            <input type="number" id="edit_est_harga" value="${row.est_harga || 0}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Status</label>
+            <input type="text" id="edit_status" value="${row.status || 'Pending'}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Spesifikasi & Proyek</label>
+          <input type="text" id="edit_spesifikasi" value="${row.spesifikasi || ''}" placeholder="Spesifikasi" class="w-full border border-slate-200 rounded-xl p-2 mb-2">
+          <input type="text" id="edit_proyek" value="${row.proyek || ''}" placeholder="Proyek" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+      `;
+    } else if (moduleKey === 'klaim') {
+      titleEl.textContent = 'Edit Pengajuan Klaim';
+      fieldsEl.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tanggal</label>
+            <input type="date" id="edit_tanggal" value="${row.tanggal || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Nominal (Rp)</label>
+            <input type="number" id="edit_nominal" value="${row.nominal || 0}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Keterangan</label>
+          <input type="text" id="edit_keterangan" value="${row.keterangan || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Status</label>
+          <input type="text" id="edit_status" value="${row.status || 'Pending'}" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+      `;
+    } else if (moduleKey === 'hr') {
+      titleEl.textContent = 'Edit Pengajuan HR';
+      fieldsEl.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tanggal</label>
+            <input type="date" id="edit_tanggal" value="${row.tanggal || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Durasi</label>
+            <input type="text" id="edit_durasi" value="${row.durasi || ''}" class="w-full border border-slate-200 rounded-xl p-2">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Alasan / Detail</label>
+          <textarea id="edit_alasan" rows="2" class="w-full border border-slate-200 rounded-xl p-2">${row.alasan || ''}</textarea>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Status</label>
+          <input type="text" id="edit_status" value="${row.status || 'Pending'}" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+      `;
+    }
+
+    openModal('modal-edit-record');
+  }
+
+  async function saveEditedRecord() {
+    if (!isAdminEmployee(getSession().name)) return alert('Akses ditolak.');
+    const { moduleKey, id } = editingContext;
+    if (!moduleKey || !id) return;
+
+    const btn = document.getElementById('btnSaveEdit');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+
+    const data = getLocalData();
+    const target = (data[moduleKey] || []).find(x => String(x.id) === String(id));
+    if (!target) {
+      btn.disabled = false;
+      btn.textContent = 'Simpan Perubahan';
+      return alert('Data tidak ditemukan.');
+    }
+
+    let patch = {};
+    if (moduleKey === 'absensi') {
+      patch = {
+        tanggal: document.getElementById('edit_tanggal').value,
+        waktu: document.getElementById('edit_waktu').value.trim(),
+        tipe: document.getElementById('edit_tipe').value,
+        lokasi: document.getElementById('edit_lokasi').value.trim(),
+        gps: document.getElementById('edit_gps').value.trim()
+      };
+    } else if (moduleKey === 'lab') {
+      patch = {
+        item: document.getElementById('edit_item').value.trim(),
+        qty: Number(document.getElementById('edit_qty').value) || 1,
+        satuan: document.getElementById('edit_satuan').value.trim(),
+        est_harga: Number(document.getElementById('edit_est_harga').value) || 0,
+        status: document.getElementById('edit_status').value.trim(),
+        spesifikasi: document.getElementById('edit_spesifikasi').value.trim(),
+        proyek: document.getElementById('edit_proyek').value.trim()
+      };
+    } else if (moduleKey === 'klaim') {
+      patch = {
+        tanggal: document.getElementById('edit_tanggal').value,
+        nominal: Number(document.getElementById('edit_nominal').value) || 0,
+        keterangan: document.getElementById('edit_keterangan').value.trim(),
+        status: document.getElementById('edit_status').value.trim()
+      };
+    } else if (moduleKey === 'hr') {
+      patch = {
+        tanggal: document.getElementById('edit_tanggal').value,
+        durasi: document.getElementById('edit_durasi').value.trim(),
+        alasan: document.getElementById('edit_alasan').value.trim(),
+        status: document.getElementById('edit_status').value.trim()
+      };
+    }
+
+    Object.assign(target, patch);
+    setLocalData(data);
+
+    const tableMap = { absensi: 'absensi', lab: 'request_lab', klaim: 'klaim', hr: 'request_hr' };
+    if (sbClient && tableMap[moduleKey]) {
+      const { error } = await sbClient.from(tableMap[moduleKey]).update(patch).eq('id', id);
+      if (error) console.error('Supabase update error:', error);
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Simpan Perubahan';
+    closeModal('modal-edit-record');
+    refreshAllUI();
+    alert('Perubahan data berhasil disimpan!');
+  }
+
   async function updateStatus(moduleKey, id, newStatus) {
     if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat melakukan approval.');
     const tableMap = { lab: 'request_lab', klaim: 'klaim', hr: 'request_hr' };
@@ -1215,12 +1521,51 @@
     const session = getSession();
     const mod = document.getElementById('monitorModuleSelect').value;
     const query = document.getElementById('monitorSearch').value.toLowerCase();
+    const startDate = document.getElementById('rangeStartDate').value;
+    const endDate = document.getElementById('rangeEndDate').value;
     const isAdmin = isAdminEmployee(session.name);
     const container = document.getElementById('monitorListContainer');
 
+    if (mod === 'uang_makan') {
+      const rate = Math.max(0, Number(document.getElementById('mealRateInput').value) || 0);
+      const allMealRows = buildMealAllowanceSummary(data.absensi, startDate, endDate, rate);
+      const filteredMealRows = allMealRows.filter(r =>
+        !query || JSON.stringify(r).toLowerCase().includes(query)
+      );
+
+      const sumHari = filteredMealRows.reduce((acc, r) => acc + r.jumlah_hari_hadir, 0);
+      const sumUang = filteredMealRows.reduce((acc, r) => acc + r.total_uang_makan, 0);
+
+      const headerCard = `
+        <div class="p-3 rounded-2xl border border-slate-200/80 bg-white text-[11px] space-y-1">
+          <div class="flex justify-between items-center font-bold text-[#0f294a]">
+            <span>Rekap Uang Makan (${startDate || '-'} s/d ${endDate || '-'})</span>
+            <span class="text-emerald-700">${sumHari} Hari Hadir</span>
+          </div>
+          ${rate > 0 ? `<div class="text-right font-extrabold text-[#1e3a8a]">Total Estimasi: ${formatRupiah(sumUang)}</div>` : `<div class="text-[10px] text-slate-500">Isi Tarif / Hari di atas untuk menghitung nominal rupiah otomatis.</div>`}
+        </div>
+      `;
+
+      const bodyCards = filteredMealRows.map(r => `
+        <div class="p-3 rounded-2xl border border-slate-200/70 bg-white text-xs space-y-1.5 shadow-xs">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-[#0f294a]">${r.nama_karyawan} <span class="text-[10px] font-normal text-slate-400">(${r.peran})</span></span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${r.jumlah_hari_hadir > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${r.jumlah_hari_hadir} Hari Hadir</span>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-600 bg-[#eff4f9] px-2.5 py-1 rounded-xl">
+            <span>Lengkap: <b>${r.hari_lengkap_masuk_keluar}</b> • 1 Log: <b>${r.hari_satu_log}</b></span>
+            ${rate > 0 ? `<span class="font-bold text-[#0f294a]">${formatRupiah(r.total_uang_makan)}</span>` : `<span>Log: <b>${r.total_log_absen}</b></span>`}
+          </div>
+          <p class="text-[10px] text-slate-500 truncate">Tgl Hadir: ${r.tanggal_hadir}</p>
+        </div>
+      `).join('');
+
+      container.innerHTML = headerCard + bodyCards;
+      return;
+    }
+
     if (mod === 'rekap_tim') {
-      const targetDate = document.getElementById('summaryDateInput').value || new Date().toISOString().split('T')[0];
-      const allTeam = buildDailyTeamSummary(data.absensi, targetDate);
+      const allTeam = buildRangeTeamSummary(data.absensi, startDate, endDate);
       const countLengkap = allTeam.filter(x => x.status_code === 'LENGKAP').length;
       const countMasuk = allTeam.filter(x => x.status_code === 'MASUK_SAJA').length;
       const countBelum = allTeam.filter(x => x.status_code === 'BELUM').length;
@@ -1233,7 +1578,7 @@
 
       const headerCard = `
         <div class="p-3 rounded-2xl border border-slate-200/80 bg-white text-[11px] flex justify-between items-center">
-          <span class="font-bold text-[#0f294a]">Ringkasan (${targetDate})</span>
+          <span class="font-bold text-[#0f294a]">Periode: ${startDate || '-'} s/d ${endDate || '-'}</span>
           <div class="flex gap-2 font-semibold">
             <span class="text-emerald-700">Lengkap: ${countLengkap}</span>
             <span class="text-amber-700">Masuk: ${countMasuk}</span>
@@ -1252,7 +1597,7 @@
         return `
           <div class="p-3 rounded-2xl border border-slate-200/70 bg-white text-xs space-y-1 shadow-xs">
             <div class="flex justify-between items-center">
-              <span class="font-bold text-[#0f294a]">${r.nama} <span class="text-[10px] font-normal text-slate-400">(${r.hak_akses})</span></span>
+              <span class="font-bold text-[#0f294a]">${r.nama} <span class="text-[10px] font-normal text-slate-400">(${r.tanggal})</span></span>
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}">${r.status_kehadiran}</span>
             </div>
             <div class="flex justify-between text-[11px] text-slate-600 font-mono bg-[#eff4f9] px-2.5 py-1 rounded-xl">
@@ -1262,15 +1607,19 @@
             <p class="text-[10px] text-slate-500 truncate">${r.lokasi_terakhir} • ${r.gps_terakhir}</p>
           </div>
         `;
-      }).join('') : `<p class="text-center text-xs text-slate-400 py-6 bg-white rounded-2xl border border-slate-200/60">Tidak ada karyawan sesuai filter.</p>`;
+      }).join('') : `<p class="text-center text-xs text-slate-400 py-6 bg-white rounded-2xl border border-slate-200/60">Tidak ada data sesuai filter.</p>`;
 
       container.innerHTML = headerCard + bodyCards;
       return;
     }
 
-    let rows = (data[mod] || []).filter(r => JSON.stringify(r).toLowerCase().includes(query));
+    let rows = (data[mod] || []).filter(r =>
+      isWithinDateRange(r.tanggal, startDate, endDate) &&
+      (!query || JSON.stringify(r).toLowerCase().includes(query))
+    );
+
     if (!rows.length) {
-      container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6 bg-white rounded-2xl border border-slate-200/60">Belum ada data tercatat.</p>`;
+      container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6 bg-white rounded-2xl border border-slate-200/60">Belum ada data pada rentang tanggal ini.</p>`;
       return;
     }
 
@@ -1282,7 +1631,7 @@
           ? `<a href="${r.foto_url}" target="_blank" class="text-emerald-700 font-semibold underline">Lihat Foto</a>`
           : `<span>${r.foto_url || 'Ada Foto'}</span>`;
         return `
-          <div class="p-3 rounded-2xl border border-slate-200/70 bg-white text-xs space-y-1 shadow-xs">
+          <div class="p-3 rounded-2xl border border-slate-200/70 bg-white text-xs space-y-1.5 shadow-xs">
             <div class="flex justify-between font-bold text-[#0f294a]">
               <span>${r.nama} • ${r.tipe}</span>
               <span class="text-emerald-700 font-mono">${r.waktu}</span>
@@ -1290,7 +1639,10 @@
             <p class="text-[11px] text-slate-600">${r.lokasi} (${r.tanggal})</p>
             <div class="flex justify-between items-center text-[10px] text-slate-500 pt-1 border-t border-slate-100">
               <a href="${mapsUrl}" target="_blank" class="text-[#1e3a8a] underline">GPS: ${r.gps}</a>
-              ${fotoLink}
+              <div class="flex items-center gap-2">
+                ${fotoLink}
+                ${isAdmin ? `<button onclick="openEditRecordModal('absensi', '${r.id}')" class="bg-[#eff4f9] hover:bg-slate-200 text-[#0f294a] font-semibold px-2 py-0.5 rounded-md border border-slate-200">Edit</button>` : ''}
+              </div>
             </div>
           </div>
         `;
@@ -1304,12 +1656,13 @@
               ${statusBadge(r.status)}
             </div>
             <p class="text-[11px] text-slate-600">Spek: ${r.spesifikasi} | Urgensi: <b>${r.urgensi}</b></p>
-            <p class="text-[10px] text-slate-500">Pemohon: ${r.pemohon} • Proyek: ${r.proyek} • Est: ${formatRupiah(r.est_harga)}</p>
+            <p class="text-[10px] text-slate-500">Pemohon: ${r.pemohon} • Proyek: ${r.proyek} • Est: ${formatRupiah(r.est_harga)} • ${r.tanggal}</p>
             ${isAdmin ? `
               <div class="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-100">
                 <button onclick="updateStatus('lab', '${r.id}', 'Disetujui Lab -> Proses Pengadaan')" class="btn-navy text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Approve Pengadaan</button>
                 <button onclick="updateStatus('lab', '${r.id}', 'Barang Diterima')" class="btn-bsi text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Barang Diterima</button>
                 <button onclick="updateStatus('lab', '${r.id}', 'Rejected')" class="bg-rose-600 text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Tolak</button>
+                <button onclick="openEditRecordModal('lab', '${r.id}')" class="bg-[#eff4f9] text-[#0f294a] border border-slate-200 text-[10px] px-2.5 py-1 rounded-lg font-semibold">Edit</button>
               </div>
             ` : ''}
           </div>
@@ -1329,10 +1682,11 @@
             <p class="text-[11px] text-slate-600">${r.kategori}: ${r.keterangan}</p>
             <p class="text-[10px] text-slate-400">Tanggal: ${r.tanggal}${buktiLink}</p>
             ${isAdmin ? `
-              <div class="flex gap-1.5 pt-1.5 border-t border-slate-100">
+              <div class="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-100">
                 <button onclick="updateStatus('klaim', '${r.id}', 'Approved')" class="btn-bsi text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Approve</button>
                 <button onclick="updateStatus('klaim', '${r.id}', 'Paid')" class="btn-navy text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Tandai Paid</button>
                 <button onclick="updateStatus('klaim', '${r.id}', 'Rejected')" class="bg-rose-600 text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Tolak</button>
+                <button onclick="openEditRecordModal('klaim', '${r.id}')" class="bg-[#eff4f9] text-[#0f294a] border border-slate-200 text-[10px] px-2.5 py-1 rounded-lg font-semibold">Edit</button>
               </div>
             ` : ''}
           </div>
@@ -1352,6 +1706,7 @@
               <div class="flex gap-1.5 pt-1.5 border-t border-slate-100">
                 <button onclick="updateStatus('hr', '${r.id}', 'Approved')" class="btn-bsi text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Approve</button>
                 <button onclick="updateStatus('hr', '${r.id}', 'Rejected')" class="bg-rose-600 text-white text-[10px] px-2.5 py-1 rounded-lg font-semibold">Tolak</button>
+                <button onclick="openEditRecordModal('hr', '${r.id}')" class="bg-[#eff4f9] text-[#0f294a] border border-slate-200 text-[10px] px-2.5 py-1 rounded-lg font-semibold">Edit</button>
               </div>
             ` : ''}
           </div>
@@ -1413,40 +1768,60 @@
   function exportCurrentModule() {
     const data = getLocalData();
     const mod = document.getElementById('monitorModuleSelect').value;
-    const today = new Date().toISOString().slice(0, 10);
+    const startDate = document.getElementById('rangeStartDate').value;
+    const endDate = document.getElementById('rangeEndDate').value;
+    const labelSuffix = `${startDate || 'awal'}_sd_${endDate || 'akhir'}`;
 
-    if (mod === 'rekap_tim') {
-      const targetDate = document.getElementById('summaryDateInput').value || today;
-      const summaryRows = buildDailyTeamSummary(data.absensi, targetDate).map(({ status_code, ...rest }) => rest);
-      const ws = XLSX.utils.json_to_sheet(summaryRows);
+    if (mod === 'uang_makan') {
+      const rate = Math.max(0, Number(document.getElementById('mealRateInput').value) || 0);
+      const mealRows = buildMealAllowanceSummary(data.absensi, startDate, endDate, rate);
+      const ws = XLSX.utils.json_to_sheet(mealRows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Harian_16_Karyawan');
-      XLSX.writeFile(wb, `BSILAB_Rekap_Kehadiran_${targetDate}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Uang_Makan');
+      XLSX.writeFile(wb, `BSILAB_Rekap_Uang_Makan_${labelSuffix}.xlsx`);
       return;
     }
 
-    const rows = data[mod] || [];
-    if (!rows.length) return alert('Tidak ada data untuk di-export.');
+    if (mod === 'rekap_tim') {
+      const summaryRows = buildRangeTeamSummary(data.absensi, startDate, endDate).map(({ status_code, ...rest }) => rest);
+      const ws = XLSX.utils.json_to_sheet(summaryRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Harian_16_Karyawan');
+      XLSX.writeFile(wb, `BSILAB_Rekap_Kehadiran_${labelSuffix}.xlsx`);
+      return;
+    }
+
+    const rows = (data[mod] || []).filter(r => isWithinDateRange(r.tanggal, startDate, endDate));
+    if (!rows.length) return alert('Tidak ada data pada rentang tanggal ini untuk di-export.');
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, mod.toUpperCase());
-    XLSX.writeFile(wb, `BSILAB_Laporan_${mod}_${today}.xlsx`);
+    XLSX.writeFile(wb, `BSILAB_Laporan_${mod}_${labelSuffix}.xlsx`);
   }
 
   function exportAllToExcel() {
     const data = getLocalData();
-    const today = new Date().toISOString().slice(0, 10);
-    const targetDate = document.getElementById('summaryDateInput').value || today;
-    const summaryRows = buildDailyTeamSummary(data.absensi, targetDate).map(({ status_code, ...rest }) => rest);
+    const startDate = document.getElementById('rangeStartDate').value;
+    const endDate = document.getElementById('rangeEndDate').value;
+    const rate = Math.max(0, Number(document.getElementById('mealRateInput').value) || 0);
+    const labelSuffix = `${startDate || 'awal'}_sd_${endDate || 'akhir'}`;
+
+    const mealRows = buildMealAllowanceSummary(data.absensi, startDate, endDate, rate);
+    const summaryRows = buildRangeTeamSummary(data.absensi, startDate, endDate).map(({ status_code, ...rest }) => rest);
+    const filteredAbsensi = (data.absensi || []).filter(r => isWithinDateRange(r.tanggal, startDate, endDate));
+    const filteredLab = (data.lab || []).filter(r => isWithinDateRange(r.tanggal, startDate, endDate));
+    const filteredKlaim = (data.klaim || []).filter(r => isWithinDateRange(r.tanggal, startDate, endDate));
+    const filteredHr = (data.hr || []).filter(r => isWithinDateRange(r.tanggal, startDate, endDate));
 
     const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mealRows), 'Rekap_Uang_Makan');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Rekap_Harian_Karyawan');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.absensi), 'Rekap_Absensi');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.lab), 'Request_Kebutuhan_Lab');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.klaim), 'Klaim_Reimbursement');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.hr), 'Request_Cuti_Lembur');
-    XLSX.writeFile(wb, `BSILAB_Laporan_Lengkap_${today}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filteredAbsensi), 'Rekap_Absensi');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filteredLab), 'Request_Kebutuhan_Lab');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filteredKlaim), 'Klaim_Reimbursement');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filteredHr), 'Request_Cuti_Lembur');
+    XLSX.writeFile(wb, `BSILAB_Laporan_Lengkap_${labelSuffix}.xlsx`);
   }
 
   loadOfficeInputs();
