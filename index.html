@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Portal Karyawan & Operasional Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-container {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: #f8fafc;
+      position: relative;
+      padding-bottom: 84px;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.06);
+    }
+    .btn-orange {
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    }
+    .btn-orange:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- TOP HEADER -->
+  <header class="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100 sticky top-0 z-20">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-orange-500 text-white flex items-center justify-center font-bold text-sm">
+        HR
+      </div>
+      <div>
+        <h1 class="font-bold text-slate-800 text-base leading-tight">Lab & HR Portal</h1>
+        <p class="text-[11px] text-slate-400" id="dbModeBadge">Mode: Lokal (LocalStorage)</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button onclick="syncFromCloud()" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:text-orange-600" title="Refresh Data">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+      </button>
+      <button onclick="logoutUser()" class="text-xs bg-slate-100 hover:bg-rose-50 hover:text-rose-600 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-700">
+        Keluar
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: BERANDA ==================== -->
+  <main id="page-beranda" class="p-4 space-y-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-sm border border-slate-300" id="userInitials">
+          YS
+        </div>
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm" id="userNameDisplay">Yuangga Saputra</h2>
+          <p class="text-xs text-slate-500"><span id="userDivDisplay">Geochemist / Lab</span> • <span id="userRoleBadge" class="font-semibold text-orange-600">Staf</span></p>
+        </div>
+      </div>
+      <span id="liveClock" class="text-xs font-mono font-semibold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-full border border-orange-200">
+        00:00:00
+      </span>
+    </div>
+
+    <!-- Attendance Card -->
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+      <div class="flex justify-between items-start pb-3 border-b border-slate-100">
+        <div>
+          <p class="text-xs text-slate-400" id="todayDateText">Hari ini</p>
+          <p class="text-xs font-semibold text-slate-700 mt-0.5">Shift: <span class="text-slate-900">Reguler Lab [08:00 - 17:00]</span></p>
+        </div>
+        <button onclick="openModal('modal-riwayat-absen')" class="text-slate-400 hover:text-orange-500 p-1" title="Riwayat Absen">
+          <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 py-3.5">
+        <div class="flex items-center gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+          <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400 font-medium">Jam Masuk</p>
+            <p class="text-sm font-bold text-slate-800" id="clockInDisplay">--:--</p>
+            <p class="text-[10px] text-emerald-600 truncate max-w-[95px]" id="clockInLoc">Belum absen</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+          <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400 font-medium">Jam Keluar</p>
+            <p class="text-sm font-bold text-slate-800" id="clockOutDisplay">--:--</p>
+            <p class="text-[10px] text-slate-400 truncate max-w-[95px]" id="clockOutLoc">Belum absen</p>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="openAttendanceModal()" class="w-full btn-orange text-white font-semibold py-3 rounded-xl shadow-md shadow-orange-200 flex items-center justify-center gap-2 text-sm transition">
+        <i data-lucide="camera" class="w-4 h-4"></i>
+        <span>Rekam Waktu (GPS & Foto)</span>
+      </button>
+
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex justify-between items-center text-xs">
+        <span class="text-slate-400 truncate max-w-[240px]" id="gpsPreviewText">Status GPS: Siap melacak lokasi</span>
+        <button onclick="switchTab('pantau')" class="text-orange-500 font-semibold flex items-center gap-1 shrink-0">
+          Lihat Rekap <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Menu Utama -->
+    <div>
+      <h3 class="font-bold text-slate-800 text-sm mb-3">Menu Utama</h3>
+      <div class="grid grid-cols-4 gap-2 text-center">
+        <button onclick="openModal('modal-request-hr')" class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-orange-300 transition flex flex-col items-center gap-1.5">
+          <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+            <i data-lucide="clock-4" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-700 leading-tight">Cuti & Lembur</span>
+        </button>
+
+        <button onclick="openModal('modal-klaim')" class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-orange-300 transition flex flex-col items-center gap-1.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="receipt" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-700 leading-tight">Klaim Biaya</span>
+        </button>
+
+        <button onclick="openModal('modal-request-lab')" class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-orange-300 transition flex flex-col items-center gap-1.5">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="flask-conical" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-700 leading-tight">Kebutuhan Lab</span>
+        </button>
+
+        <button onclick="switchTab('pantau')" class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-orange-300 transition flex flex-col items-center gap-1.5">
+          <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-700 leading-tight">Pantau & Export</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Aktivitas Terbaru -->
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-slate-800 text-sm">Aktivitas & Pengajuan Terbaru</h3>
+        <button onclick="switchTab('pengajuan')" class="text-xs text-orange-500 font-semibold">Semua</button>
+      </div>
+      <div id="recentActivityList" class="space-y-2.5 text-xs"></div>
+    </div>
+  </main>
+
+  <!-- ==================== PAGE 2: PENGAJUAN ==================== -->
+  <main id="page-pengajuan" class="p-4 space-y-4 hidden">
+    <div class="flex items-center justify-between">
+      <h2 class="font-bold text-slate-800 text-base">Daftar Pengajuan</h2>
+      <div class="flex gap-1.5">
+        <button onclick="openModal('modal-request-lab')" class="bg-blue-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Lab
+        </button>
+        <button onclick="openModal('modal-klaim')" class="bg-amber-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Klaim
+        </button>
+        <button onclick="openModal('modal-request-hr')" class="bg-teal-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> HR
+        </button>
+      </div>
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto pb-1">
+      <button onclick="filterRequests('ALL', this)" class="req-filter-btn bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full font-medium shrink-0">Semua</button>
+      <button onclick="filterRequests('LAB', this)" class="req-filter-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full font-medium shrink-0">Kebutuhan Lab</button>
+      <button onclick="filterRequests('KLAIM', this)" class="req-filter-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full font-medium shrink-0">Klaim Biaya</button>
+      <button onclick="filterRequests('HR', this)" class="req-filter-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full font-medium shrink-0">Cuti / Lembur</button>
+    </div>
+
+    <div id="allRequestsContainer" class="space-y-3"></div>
+  </main>
+
+  <!-- ==================== PAGE 3: PANTAU & EXPORT ==================== -->
+  <main id="page-pantau" class="p-4 space-y-4 hidden">
+    <div class="bg-gradient-to-r from-slate-800 to-slate-900 text-white rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-base">Monitoring & Export Data</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Approval pengadaan, klaim, HR & export Excel</p>
+        </div>
+        <button onclick="exportAllToExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow shrink-0">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export Semua</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 mt-4 text-center">
+        <div class="bg-white/10 rounded-xl p-2">
+          <p class="text-lg font-bold" id="statAbsen">0</p>
+          <p class="text-[10px] text-slate-300">Absensi</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2">
+          <p class="text-lg font-bold text-blue-300" id="statLab">0</p>
+          <p class="text-[10px] text-slate-300">Req Lab</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2">
+          <p class="text-lg font-bold text-amber-300" id="statKlaim">0</p>
+          <p class="text-[10px] text-slate-300">Klaim</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2">
+          <p class="text-lg font-bold text-teal-300" id="statHr">0</p>
+          <p class="text-[10px] text-slate-300">Req HR</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <select id="monitorModuleSelect" onchange="renderMonitorTable()" class="text-xs font-bold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 flex-1">
+          <option value="absensi">1. Rekap Absensi (GPS & Foto)</option>
+          <option value="lab">2. Request Kebutuhan Lab (Pengadaan)</option>
+          <option value="klaim">3. Pengajuan Klaim / Reimbursement</option>
+          <option value="hr">4. Pengajuan Cuti, Izin & Lembur</option>
+        </select>
+
+        <button onclick="exportCurrentModule()" class="bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1 shrink-0">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Excel
+        </button>
+      </div>
+
+      <div class="relative">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+        <input type="text" id="monitorSearch" onkeyup="renderMonitorTable()" placeholder="Cari nama, barang, proyek, atau status..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-orange-500">
+      </div>
+
+      <div id="monitorListContainer" class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1"></div>
+    </div>
+  </main>
+
+  <!-- ==================== PAGE 4: PENGATURAN LOKASI & CLOUD ==================== -->
+  <main id="page-profil" class="p-4 space-y-4 hidden">
+    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2.5 text-xs">
+      <h3 class="font-bold text-slate-800 text-sm">Titik Lokasi Kantor / Lab & Radius</h3>
+      <p class="text-slate-500">Digunakan untuk menghitung jarak GPS saat absensi. Default menggunakan koordinat sekitar Tangsel.</p>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Latitude</label>
+          <input type="text" id="cfgOfficeLat" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Longitude</label>
+          <input type="text" id="cfgOfficeLng" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Radius (m)</label>
+          <input type="number" id="cfgOfficeRadius" class="w-full border border-slate-200 rounded-xl p-2">
+        </div>
+      </div>
+      <button onclick="saveOfficeConfig()" class="w-full bg-orange-500 text-white font-semibold py-2 rounded-xl">
+        Simpan Titik Kantor
+      </button>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-2.5 text-xs">
+      <h3 class="font-bold text-slate-800 text-sm">Koneksi Database Cloud (Supabase)</h3>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Supabase Project URL</label>
+        <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxxx.supabase.co" class="w-full border border-slate-200 rounded-xl p-2">
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Supabase Anon Key</label>
+        <input type="password" id="cfgSupabaseKey" placeholder="eyJhbGciOi..." class="w-full border border-slate-200 rounded-xl p-2">
+      </div>
+      <button onclick="saveSupabaseConfig()" class="w-full bg-slate-800 text-white font-semibold py-2.5 rounded-xl">
+        Simpan & Hubungkan Cloud
+      </button>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3 text-xs">
+      <h3 class="font-bold text-slate-800 text-sm">Backup & Reset</h3>
+      <div class="flex gap-2">
+        <button onclick="exportAllToExcel()" class="flex-1 bg-emerald-600 text-white font-semibold py-2.5 rounded-xl">
+          Backup Excel (.xlsx)
+        </button>
+        <button onclick="resetDemoData()" class="flex-1 bg-rose-50 text-rose-600 border border-rose-200 font-semibold py-2.5 rounded-xl">
+          Reset Data Demo
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-slate-200 px-4 py-2 flex justify-around items-center z-30">
+    <button onclick="switchTab('beranda')" id="nav-beranda" class="nav-btn flex flex-col items-center gap-1 text-orange-500 font-semibold">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px]">Beranda</span>
+    </button>
+    <button onclick="switchTab('pengajuan')" id="nav-pengajuan" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+      <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+      <span class="text-[10px]">Pengajuan</span>
+    </button>
+    <button onclick="switchTab('pantau')" id="nav-pantau" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+      <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+      <span class="text-[10px]">Pantau & Export</span>
+    </button>
+    <button onclick="switchTab('profil')" id="nav-profil" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span class="text-[10px]">Pengaturan</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ==================== MODAL LOGIN ==================== -->
+<div id="modal-login" class="fixed inset-0 bg-slate-900/80 z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white w-full max-w-[380px] rounded-2xl p-6 space-y-4">
+    <div class="text-center">
+      <div class="w-12 h-12 rounded-2xl bg-orange-500 text-white font-bold text-lg flex items-center justify-center mx-auto mb-2">
+        HR
+      </div>
+      <h2 class="font-bold text-slate-800 text-base">Masuk ke Portal Operasional</h2>
+      <p class="text-xs text-slate-400 mt-0.5">Pilih akun atau masukkan nama & PIN</p>
+    </div>
+
+    <div class="space-y-2.5 text-xs">
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Akun Tersedia</label>
+        <select id="loginAccountSelect" onchange="applyPresetAccount()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 font-medium">
+          <option value="yuangga">Yuangga Saputra (Staf Geochem / Lab)</option>
+          <option value="naufal">Naufal (Staf Registrasi / Lab)</option>
+          <option value="admin">Koordinator Lab & Pengadaan (Admin)</option>
+          <option value="custom">Input Akun Manual</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Nama Pengguna</label>
+        <input type="text" id="loginNameInput" class="w-full border border-slate-200 rounded-xl p-2.5">
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Divisi / Peran</label>
+          <input type="text" id="loginDivInput" class="w-full border border-slate-200 rounded-xl p-2.5">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Akses</label>
+          <select id="loginRoleInput" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+            <option value="staff">Staf</option>
+            <option value="admin">Admin / Pengadaan</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">PIN Akses (Demo: 1234)</label>
+        <input type="password" id="loginPinInput" value="1234" class="w-full border border-slate-200 rounded-xl p-2.5">
+      </div>
+    </div>
+
+    <button onclick="submitLogin()" class="w-full btn-orange text-white font-bold py-3 rounded-xl text-sm shadow">
+      Masuk Aplikasi
+    </button>
+  </div>
+</div>
+
+<!-- MODALS TRANSAKSI -->
+<div id="modal-absen" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-2xl p-5 space-y-4">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-slate-800 text-base">Rekam Waktu Kehadiran</h3>
+      <button onclick="closeModal('modal-absen')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Jenis Absen</label>
+        <select id="absenType" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 font-medium">
+          <option value="Jam Masuk">Jam Masuk (Clock-In)</option>
+          <option value="Jam Keluar">Jam Keluar (Clock-Out)</option>
+        </select>
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Lokasi Kerja</label>
+        <select id="absenSite" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+          <option value="Kantor / Laboratorium Utama">Kantor / Laboratorium Utama</option>
+          <option value="Dinas Lapangan / Sampling">Dinas Lapangan / Sampling</option>
+          <option value="Kunjungan Klien / Vendor">Kunjungan Klien / Vendor</option>
+        </select>
+      </div>
+      <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0"></i>
+          <div>
+            <p class="font-semibold text-blue-900">Koordinat & Radius</p>
+            <p class="text-[11px] text-blue-700" id="modalGpsCoords">Mendeteksi lokasi...</p>
+          </div>
+        </div>
+        <button type="button" onclick="fetchGPS()" class="text-[11px] bg-white text-blue-600 font-semibold px-2.5 py-1 rounded-lg border border-blue-200">Refresh</button>
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Foto Selfie Kehadiran</label>
+        <input type="file" id="absenPhotoInput" accept="image/*" capture="user" onchange="previewImage(this, 'absenPhotoPreview')" class="w-full text-xs border border-slate-200 rounded-xl p-2 bg-slate-50">
+        <img id="absenPhotoPreview" class="mt-2 h-24 w-24 object-cover rounded-xl hidden border border-slate-200" />
+      </div>
+    </div>
+    <button id="btnSaveAbsen" onclick="submitAttendance()" class="w-full btn-orange text-white font-bold py-3 rounded-xl text-sm shadow">
+      Simpan Absensi Sekarang
+    </button>
+  </div>
+</div>
+
+<div id="modal-request-lab" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-2xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-center">
+      <div>
+        <h3 class="font-bold text-slate-800 text-base">Request Kebutuhan Lab</h3>
+        <p class="text-[11px] text-slate-400">Diajukan ke Koordinator Lab & Bagian Pengadaan</p>
+      </div>
+      <button onclick="closeModal('modal-request-lab')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="space-y-2.5 text-xs">
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Kategori Item</label>
+          <select id="labCategory" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+            <option value="Bahan Kimia / Reagen">Bahan Kimia / Reagen</option>
+            <option value="Consumables Lab">Consumables Lab</option>
+            <option value="Sparepart & Kalibrasi">Sparepart & Kalibrasi</option>
+            <option value="Gas Tabung / Standar">Gas Tabung / Standar</option>
+            <option value="ATK & Umum">ATK & Umum</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Tingkat Urgensi</label>
+          <select id="labUrgency" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+            <option value="Normal">Normal</option>
+            <option value="Mendesak (Urgent)">Mendesak (Urgent)</option>
+            <option value="Stok Kritis">Stok Kritis</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Nama Barang / Bahan *</label>
+        <input type="text" id="labItemName" placeholder="Contoh: Dichloromethane (DCM) HPLC Grade" class="w-full border border-slate-200 rounded-xl p-2.5">
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Spesifikasi / Merek / Kemurnian</label>
+        <input type="text" id="labSpec" placeholder="Contoh: Merck 2.5L, CAS 75-09-2" class="w-full border border-slate-200 rounded-xl p-2.5">
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Jumlah *</label>
+          <input type="number" id="labQty" value="1" min="1" class="w-full border border-slate-200 rounded-xl p-2.5">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Satuan</label>
+          <select id="labUnit" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+            <option value="Botol">Botol</option>
+            <option value="Pack">Pack</option>
+            <option value="Box">Box</option>
+            <option value="Unit / Pcs">Unit / Pcs</option>
+            <option value="Tabung">Tabung</option>
+            <option value="Liter">Liter</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Est. Harga (Rp)</label>
+          <input type="number" id="labEstPrice" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5">
+        </div>
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Untuk Kebutuhan / Batch Proyek</label>
+        <input type="text" id="labProject" placeholder="Contoh: Stok GC-MS / Analisis Sampel Sumur X" class="w-full border border-slate-200 rounded-xl p-2.5">
+      </div>
+    </div>
+    <button onclick="submitLabRequest()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm shadow">
+      Kirim Request ke Pengadaan
+    </button>
+  </div>
+</div>
+
+<div id="modal-klaim" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-2xl p-5 space-y-3.5">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-slate-800 text-base">Pengajuan Klaim / Reimbursement</h3>
+      <button onclick="closeModal('modal-klaim')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="space-y-2.5 text-xs">
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Tanggal Transaksi</label>
+          <input type="date" id="klaimDate" class="w-full border border-slate-200 rounded-xl p-2.5">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Kategori Klaim</label>
+          <select id="klaimCategory" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50">
+            <option value="Transport / BBM / Tol">Transport / BBM / Tol</option>
+            <option value="Makan Dinas">Makan Dinas</option>
+            <option value="Pembelian Mendadak Lab">Pembelian Mendadak Lab</option>
+            <option value="Akomodasi / Hotel">Akomodasi / Hotel</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Nominal Klaim (Rp) *</label>
+        <input type="number" id="klaimAmount" placeholder="Contoh: 150000" class="w-full border border-slate-200 rounded-xl p-2.5 font-semibold">
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Keterangan Pengeluaran *</label>
+        <input type="text" id="klaimDesc" placeholder="Contoh: BBM & Tol antar sampel ke klien" class="w-full border border-slate-200 rounded-xl p-2.5">
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Foto Struk / Nota</label>
+        <input type="file" id="klaimReceiptInput" accept="image/*" onchange="previewImage(this, 'klaimReceiptPreview')" class="w-full border border-slate-200 rounded-xl p-2 bg-slate-50">
+        <img id="klaimReceiptPreview" class="mt-2 h-24 object-cover rounded-lg hidden border border-slate-200" />
+      </div>
+    </div>
+    <button id="btnSaveKlaim" onclick="submitKlaim()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl text-sm shadow">
+      Ajukan Klaim Biaya
+    </button>
+  </div>
+</div>
+
+<div id="modal-request-hr" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-2xl p-5 space-y-3.5">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-slate-800 text-base">Pengajuan Cuti, Izin & Lembur</h3>
+      <button onclick="closeModal('modal-request-hr')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="space-y-2.5 text-xs">
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Jenis Pengajuan</label>
+        <select id="hrType" class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 font-medium">
+          <option value="Lembur (Overtime)">Permintaan Lembur (Overtime)</option>
+          <option value="Cuti Tahunan">Cuti Tahunan</option>
+          <option value="Izin Sakit">Izin Sakit</option>
+          <option value="Izin Keperluan Pribadi">Izin Keperluan Pribadi</option>
+          <option value="Tugas Luar / Dinas">Tugas Luar / Dinas</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Tanggal Mulai</label>
+          <input type="date" id="hrStartDate" class="w-full border border-slate-200 rounded-xl p-2.5">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Durasi (Hari / Jam)</label>
+          <input type="text" id="hrDuration" placeholder="Contoh: 3 Jam / 1 Hari" class="w-full border border-slate-200 rounded-xl p-2.5">
+        </div>
+      </div>
+      <div>
+        <label class="font-semibold text-slate-700 block mb-1">Alasan / Detail Pekerjaan *</label>
+        <textarea id="hrReason" rows="2" placeholder="Contoh: Lembur running batch GC-MS & rekap laporan QC" class="w-full border border-slate-200 rounded-xl p-2.5"></textarea>
+      </div>
+    </div>
+    <button onclick="submitHrRequest()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl text-sm shadow">
+      Kirim Pengajuan HR
+    </button>
+  </div>
+</div>
+
+<div id="modal-riwayat-absen" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-2xl p-5 space-y-3 max-h-[85vh] overflow-y-auto">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-slate-800 text-base">Riwayat Absensi</h3>
+      <button onclick="closeModal('modal-riwayat-absen')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="riwayatAbsenList" class="space-y-2 text-xs"></div>
+  </div>
+</div>
+
+<script>
+  const CFG_KEY = 'bsi_supabase_cfg_v1';
+  const OFFICE_KEY = 'bsi_office_cfg_v1';
+  const SESSION_KEY = 'bsi_session_v1';
+  const STORAGE_KEY = 'bsi_portal_data_v2';
+  const BUCKET_NAME = 'portal-bukti';
+  const DEMO_PIN = '1234';
+
+  let sbClient = null;
+  let currentGps = { lat: null, lng: null, text: 'Belum terdeteksi', radiusStatus: '-' };
+  let currentReqFilter = 'ALL';
+
+  const defaultOffice = { lat: -6.3452, lng: 106.6918, radius: 500 };
+  const defaultSession = { name: 'Yuangga Saputra', div: 'Geochemist / Lab', role: 'staff', loggedIn: false };
+
+  const defaultData = {
+    absensi: [{
+      id: 'ABS-001',
+      nama: 'Yuangga Saputra',
+      tanggal: new Date().toISOString().split('T')[0],
+      tipe: 'Jam Masuk',
+      waktu: '08:02',
+      lokasi: 'Kantor / Laboratorium Utama',
+      gps: '-6.3452, 106.6918 (Dalam Radius)',
+      foto_url: ''
+    }],
+    lab: [{
+      id: 'LAB-101',
+      tanggal: new Date().toISOString().split('T')[0],
+      pemohon: 'Yuangga Saputra',
+      kategori: 'Bahan Kimia / Reagen',
+      item: 'n-Hexane Pro Analysis (2.5L)',
+      spesifikasi: 'Merck Supelco, Purity >=99%',
+      qty: 2,
+      satuan: 'Botol',
+      est_harga: 1850000,
+      urgensi: 'Mendesak (Urgent)',
+      proyek: 'Ekstraksi Bitumen & Fraksinasi SARA',
+      status: 'Disetujui Lab -> Proses Pengadaan'
+    }],
+    klaim: [{
+      id: 'KLM-201',
+      tanggal: new Date().toISOString().split('T')[0],
+      pemohon: 'Yuangga Saputra',
+      kategori: 'Transport / BBM / Tol',
+      nominal: 145000,
+      keterangan: 'Tol & BBM pengiriman laporan analisis ke klien',
+      bukti_url: '',
+      status: 'Pending'
+    }],
+    hr: [{
+      id: 'HR-301',
+      tanggal: new Date().toISOString().split('T')[0],
+      pemohon: 'Yuangga Saputra',
+      jenis: 'Lembur (Overtime)',
+      durasi: '2.5 Jam',
+      alasan: 'Penyelesaian evaluasi data biomarker & QC chart',
+      status: 'Approved'
+    }]
+  };
+
+  // ==================== SESSION & LOGIN ====================
+  function getSession() {
+    return JSON.parse(localStorage.getItem(SESSION_KEY) || JSON.stringify(defaultSession));
+  }
+
+  function applyPresetAccount() {
+    const val = document.getElementById('loginAccountSelect').value;
+    const nameEl = document.getElementById('loginNameInput');
+    const divEl = document.getElementById('loginDivInput');
+    const roleEl = document.getElementById('loginRoleInput');
+
+    if (val === 'yuangga') {
+      nameEl.value = 'Yuangga Saputra';
+      divEl.value = 'Geochemist / Lab';
+      roleEl.value = 'staff';
+    } else if (val === 'naufal') {
+      nameEl.value = 'Naufal';
+      divEl.value = 'Registrasi & Sampel Lab';
+      roleEl.value = 'staff';
+    } else if (val === 'admin') {
+      nameEl.value = 'Koordinator Lab & Pengadaan';
+      divEl.value = 'Manajemen / Pengadaan';
+      roleEl.value = 'admin';
+    }
+  }
+
+  function submitLogin() {
+    const pin = document.getElementById('loginPinInput').value.trim();
+    if (pin !== DEMO_PIN) return alert('PIN salah! PIN demo saat ini: 1234');
+
+    const name = document.getElementById('loginNameInput').value.trim();
+    if (!name) return alert('Nama pengguna wajib diisi.');
+
+    const session = {
+      name,
+      div: document.getElementById('loginDivInput').value.trim() || 'Operasional',
+      role: document.getElementById('loginRoleInput').value,
+      loggedIn: true
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    closeModal('modal-login');
+    applySessionUI();
+    refreshAllUI();
+  }
+
+  function logoutUser() {
+    const s = getSession();
+    s.loggedIn = false;
+    localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    applyPresetAccount();
+    openModal('modal-login');
+  }
+
+  function applySessionUI() {
+    const s = getSession();
+    document.getElementById('userNameDisplay').textContent = s.name;
+    document.getElementById('userDivDisplay').textContent = s.div;
+    document.getElementById('userRoleBadge').textContent = s.role === 'admin' ? 'Admin / Pengadaan' : 'Staf';
+    const parts = s.name.split(/\s+/);
+    document.getElementById('userInitials').textContent = (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
+  }
+
+  // ==================== OFFICE RADIUS & SUPABASE ====================
+  function getOfficeConfig() {
+    return JSON.parse(localStorage.getItem(OFFICE_KEY) || JSON.stringify(defaultOffice));
+  }
+
+  function loadOfficeInputs() {
+    const off = getOfficeConfig();
+    document.getElementById('cfgOfficeLat').value = off.lat;
+    document.getElementById('cfgOfficeLng').value = off.lng;
+    document.getElementById('cfgOfficeRadius').value = off.radius;
+  }
+
+  function saveOfficeConfig() {
+    const off = {
+      lat: parseFloat(document.getElementById('cfgOfficeLat').value) || defaultOffice.lat,
+      lng: parseFloat(document.getElementById('cfgOfficeLng').value) || defaultOffice.lng,
+      radius: parseInt(document.getElementById('cfgOfficeRadius').value, 10) || defaultOffice.radius
+    };
+    localStorage.setItem(OFFICE_KEY, JSON.stringify(off));
+    alert('Titik lokasi kantor & radius disimpan.');
+  }
+
+  function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  function getSupabaseConfig() {
+    return JSON.parse(localStorage.getItem(CFG_KEY) || '{"url":"","key":""}');
+  }
+
+  function initSupabase() {
+    const cfg = getSupabaseConfig();
+    const badge = document.getElementById('dbModeBadge');
+    document.getElementById('cfgSupabaseUrl').value = cfg.url || '';
+    document.getElementById('cfgSupabaseKey').value = cfg.key || '';
+
+    if (cfg.url && cfg.key && window.supabase) {
+      sbClient = window.supabase.createClient(cfg.url, cfg.key);
+      badge.textContent = 'Mode: Cloud Sync (Supabase)';
+      badge.className = 'text-[11px] text-emerald-600 font-semibold';
+      return true;
+    }
+    sbClient = null;
+    badge.textContent = 'Mode: Lokal (LocalStorage)';
+    badge.className = 'text-[11px] text-slate-400';
+    return false;
+  }
+
+  function saveSupabaseConfig() {
+    const url = document.getElementById('cfgSupabaseUrl').value.trim();
+    const key = document.getElementById('cfgSupabaseKey').value.trim();
+    localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
+    if (initSupabase()) {
+      syncFromCloud();
+      alert('Terhubung ke Supabase!');
+    } else {
+      alert('Kembali ke mode Lokal.');
+      refreshAllUI();
+    }
+  }
+
+  function getLocalData() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
+      return defaultData;
+    }
+    return JSON.parse(saved);
+  }
+
+  function setLocalData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  async function syncFromCloud() {
+    if (!sbClient) return refreshAllUI();
+    try {
+      const [a, l, k, h] = await Promise.all([
+        sbClient.from('absensi').select('*').order('created_at', { ascending: false }),
+        sbClient.from('request_lab').select('*').order('created_at', { ascending: false }),
+        sbClient.from('klaim').select('*').order('created_at', { ascending: false }),
+        sbClient.from('request_hr').select('*').order('created_at', { ascending: false })
+      ]);
+      setLocalData({
+        absensi: a.data || [],
+        lab: l.data || [],
+        klaim: k.data || [],
+        hr: h.data || []
+      });
+      refreshAllUI();
+    } catch (e) {
+      console.error(e);
+      refreshAllUI();
+    }
+  }
+
+  async function uploadBuktiFile(fileInputId, folder) {
+    const input = document.getElementById(fileInputId);
+    if (!input.files || !input.files[0]) return '';
+    const file = input.files[0];
+
+    if (sbClient) {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await sbClient.storage.from(BUCKET_NAME).upload(path, file);
+      if (!error) {
+        const { data } = sbClient.storage.from(BUCKET_NAME).getPublicUrl(path);
+        return data.publicUrl;
+      }
+    }
+    return 'Foto Terlampir (Lokal)';
+  }
+
+  // ==================== CLOCK & NAV ====================
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('liveClock').textContent = now.toTimeString().slice(0, 8);
+    const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+    document.getElementById('todayDateText').textContent = `Hari ini (${now.toLocaleDateString('id-ID', options)})`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  document.getElementById('klaimDate').value = todayStr;
+  document.getElementById('hrStartDate').value = todayStr;
+
+  function switchTab(tabName) {
+    ['beranda', 'pengajuan', 'pantau', 'profil'].forEach(t => {
+      document.getElementById(`page-${t}`).classList.add('hidden');
+      const btn = document.getElementById(`nav-${t}`);
+      btn.classList.remove('text-orange-500', 'font-semibold');
+      btn.classList.add('text-slate-400');
+    });
+    document.getElementById(`page-${tabName}`).classList.remove('hidden');
+    const activeBtn = document.getElementById(`nav-${tabName}`);
+    activeBtn.classList.remove('text-slate-400');
+    activeBtn.classList.add('text-orange-500', 'font-semibold');
+    refreshAllUI();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+  // ==================== GPS & PREVIEW ====================
+  function fetchGPS() {
+    const label = document.getElementById('modalGpsCoords');
+    const off = getOfficeConfig();
+    label.textContent = 'Mengambil koordinat satelit...';
+    if (!navigator.geolocation) {
+      label.textContent = 'Browser tidak mendukung GPS';
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const dist = calcDistanceMeters(lat, lng, off.lat, off.lng);
+        const inside = dist <= off.radius;
+        const statusLabel = inside ? `Dalam Radius (${dist}m)` : `Luar Radius (${dist}m)`;
+        currentGps = {
+          lat: lat.toFixed(5),
+          lng: lng.toFixed(5),
+          text: `${lat.toFixed(5)}, ${lng.toFixed(5)} (${statusLabel})`,
+          radiusStatus: statusLabel
+        };
+        label.textContent = currentGps.text;
+        document.getElementById('gpsPreviewText').textContent = `GPS: ${currentGps.text}`;
+      },
+      () => {
+        currentGps = { lat: null, lng: null, text: 'Lokasi Manual / Izin Ditolak', radiusStatus: 'Manual' };
+        label.textContent = 'Izin GPS ditolak — pastikan akses lewat HTTPS & izinkan lokasi';
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  function openAttendanceModal() {
+    openModal('modal-absen');
+    fetchGPS();
+  }
+
+  function previewImage(input, previewId) {
+    const img = document.getElementById(previewId);
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  // ==================== SUBMIT HANDLERS ====================
+  async function submitAttendance() {
+    const session = getSession();
+    const btn = document.getElementById('btnSaveAbsen');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+
+    const now = new Date();
+    const record = {
+      id: 'ABS-' + String(Date.now()).slice(-5),
+      nama: session.name,
+      tanggal: now.toISOString().split('T')[0],
+      tipe: document.getElementById('absenType').value,
+      waktu: now.toTimeString().slice(0, 5),
+      lokasi: document.getElementById('absenSite').value,
+      gps: currentGps.text,
+      foto_url: await uploadBuktiFile('absenPhotoInput', 'absensi')
+    };
+
+    if (sbClient) await sbClient.from('absensi').insert(record);
+    const data = getLocalData();
+    data.absensi.unshift(record);
+    setLocalData(data);
+
+    btn.disabled = false;
+    btn.textContent = 'Simpan Absensi Sekarang';
+    closeModal('modal-absen');
+    refreshAllUI();
+    alert(`${record.tipe} direkam pukul ${record.waktu}`);
+  }
+
+  async function submitLabRequest() {
+    const session = getSession();
+    const item = document.getElementById('labItemName').value.trim();
+    if (!item) return alert('Nama barang/bahan wajib diisi!');
+
+    const record = {
+      id: 'LAB-' + String(Date.now()).slice(-5),
+      tanggal: new Date().toISOString().split('T')[0],
+      pemohon: session.name,
+      kategori: document.getElementById('labCategory').value,
+      item,
+      spesifikasi: document.getElementById('labSpec').value || '-',
+      qty: Number(document.getElementById('labQty').value) || 1,
+      satuan: document.getElementById('labUnit').value,
+      est_harga: Number(document.getElementById('labEstPrice').value) || 0,
+      urgensi: document.getElementById('labUrgency').value,
+      proyek: document.getElementById('labProject').value || 'Operasional Lab',
+      status: 'Pending'
+    };
+
+    if (sbClient) await sbClient.from('request_lab').insert(record);
+    const data = getLocalData();
+    data.lab.unshift(record);
+    setLocalData(data);
+
+    document.getElementById('labItemName').value = '';
+    document.getElementById('labSpec').value = '';
+    closeModal('modal-request-lab');
+    refreshAllUI();
+    alert('Request kebutuhan lab berhasil dikirim!');
+  }
+
+  async function submitKlaim() {
+    const session = getSession();
+    const nominal = Number(document.getElementById('klaimAmount').value);
+    const keterangan = document.getElementById('klaimDesc').value.trim();
+    if (!nominal || !keterangan) return alert('Nominal dan keterangan wajib diisi!');
+
+    const btn = document.getElementById('btnSaveKlaim');
+    btn.disabled = true;
+    btn.textContent = 'Mengupload...';
+
+    const record = {
+      id: 'KLM-' + String(Date.now()).slice(-5),
+      tanggal: document.getElementById('klaimDate').value,
+      pemohon: session.name,
+      kategori: document.getElementById('klaimCategory').value,
+      nominal,
+      keterangan,
+      bukti_url: await uploadBuktiFile('klaimReceiptInput', 'klaim'),
+      status: 'Pending'
+    };
+
+    if (sbClient) await sbClient.from('klaim').insert(record);
+    const data = getLocalData();
+    data.klaim.unshift(record);
+    setLocalData(data);
+
+    btn.disabled = false;
+    btn.textContent = 'Ajukan Klaim Biaya';
+    document.getElementById('klaimAmount').value = '';
+    document.getElementById('klaimDesc').value = '';
+    closeModal('modal-klaim');
+    refreshAllUI();
+    alert('Pengajuan klaim berhasil disimpan!');
+  }
+
+  async function submitHrRequest() {
+    const session = getSession();
+    const alasan = document.getElementById('hrReason').value.trim();
+    if (!alasan) return alert('Alasan / detail pekerjaan wajib diisi!');
+
+    const record = {
+      id: 'HR-' + String(Date.now()).slice(-5),
+      tanggal: document.getElementById('hrStartDate').value,
+      pemohon: session.name,
+      jenis: document.getElementById('hrType').value,
+      durasi: document.getElementById('hrDuration').value || '1 Hari',
+      alasan,
+      status: 'Pending'
+    };
+
+    if (sbClient) await sbClient.from('request_hr').insert(record);
+    const data = getLocalData();
+    data.hr.unshift(record);
+    setLocalData(data);
+
+    document.getElementById('hrReason').value = '';
+    closeModal('modal-request-hr');
+    refreshAllUI();
+    alert('Pengajuan HR berhasil dikirim!');
+  }
+
+  async function updateStatus(moduleKey, id, newStatus) {
+    const tableMap = { lab: 'request_lab', klaim: 'klaim', hr: 'request_hr' };
+    if (sbClient && tableMap[moduleKey]) {
+      await sbClient.from(tableMap[moduleKey]).update({ status: newStatus }).eq('id', id);
+    }
+    const data = getLocalData();
+    const target = data[moduleKey]?.find(x => x.id === id);
+    if (target) target.status = newStatus;
+    setLocalData(data);
+    refreshAllUI();
+  }
+
+  function resetDemoData() {
+    if (confirm('Reset data lokal ke contoh awal?')) {
+      setLocalData(defaultData);
+      refreshAllUI();
+    }
+  }
+
+  // ==================== RENDER UI ====================
+  function statusBadge(status) {
+    if (status.includes('Approved') || status.includes('Diterima') || status.includes('Paid')) {
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">${status}</span>`;
+    }
+    if (status.includes('Proses Pengadaan')) {
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">${status}</span>`;
+    }
+    if (status.includes('Rejected')) {
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700">${status}</span>`;
+    }
+    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">${status}</span>`;
+  }
+
+  function formatRupiah(num) {
+    return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+  }
+
+  function filterRequests(type, btnEl) {
+    currentReqFilter = type;
+    document.querySelectorAll('.req-filter-btn').forEach(btn => {
+      btn.className = 'req-filter-btn bg-white text-slate-600 border border-slate-200 text-xs px-3 py-1.5 rounded-full font-medium shrink-0';
+    });
+    if (btnEl) {
+      btnEl.className = 'req-filter-btn bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full font-medium shrink-0';
+    }
+    renderRequestsList();
+  }
+
+  function renderRequestsList() {
+    const data = getLocalData();
+    const container = document.getElementById('allRequestsContainer');
+    let combined = [];
+
+    if (currentReqFilter === 'ALL' || currentReqFilter === 'LAB') {
+      data.lab.forEach(x => combined.push({
+        badge: 'Kebutuhan Lab', color: 'blue',
+        title: `${x.item} (${x.qty} ${x.satuan})`,
+        sub: `${x.kategori} • Urgensi: ${x.urgensi} • Spek: ${x.spesifikasi}`,
+        meta: `Pemohon: ${x.pemohon} | Proyek: ${x.proyek} | Est: ${formatRupiah(x.est_harga)}`,
+        date: x.tanggal, status: x.status
+      }));
+    }
+    if (currentReqFilter === 'ALL' || currentReqFilter === 'KLAIM') {
+      data.klaim.forEach(x => combined.push({
+        badge: 'Klaim Biaya', color: 'amber',
+        title: `${x.kategori} — ${formatRupiah(x.nominal)}`,
+        sub: x.keterangan,
+        meta: `Pemohon: ${x.pemohon}`,
+        date: x.tanggal, status: x.status
+      }));
+    }
+    if (currentReqFilter === 'ALL' || currentReqFilter === 'HR') {
+      data.hr.forEach(x => combined.push({
+        badge: 'Request HR', color: 'teal',
+        title: `${x.jenis} (${x.durasi})`,
+        sub: x.alasan,
+        meta: `Pemohon: ${x.pemohon}`,
+        date: x.tanggal, status: x.status
+      }));
+    }
+
+    container.innerHTML = combined.length ? combined.map(item => `
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-1.5">
+        <div class="flex justify-between items-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-${item.color}-600 bg-${item.color}-50 px-2 py-0.5 rounded">${item.badge}</span>
+          ${statusBadge(item.status)}
+        </div>
+        <h4 class="font-bold text-slate-800 text-xs">${item.title}</h4>
+        <p class="text-[11px] text-slate-600">${item.sub}</p>
+        <div class="flex justify-between items-center pt-1 text-[10px] text-slate-400 border-t border-slate-50">
+          <span>${item.meta}</span>
+          <span>${item.date}</span>
+        </div>
+      </div>
+    `).join('') : `<p class="text-center text-xs text-slate-400 py-8">Belum ada data pengajuan.</p>`;
+  }
+
+  function renderMonitorTable() {
+    const data = getLocalData();
+    const session = getSession();
+    const mod = document.getElementById('monitorModuleSelect').value;
+    const query = document.getElementById('monitorSearch').value.toLowerCase();
+    const isAdmin = session.role === 'admin';
+    const container = document.getElementById('monitorListContainer');
+
+    let rows = (data[mod] || []).filter(r => JSON.stringify(r).toLowerCase().includes(query));
+    if (!rows.length) {
+      container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Data tidak ditemukan.</p>`;
+      return;
+    }
+
+    container.innerHTML = rows.map(r => {
+      if (mod === 'absensi') {
+        const coordMatch = r.gps && r.gps.match(/-?\d+\.\d+,\s*-?\d+\.\d+/);
+        const mapsUrl = coordMatch ? `https://maps.google.com/?q=${coordMatch[0].replace(/\s+/g, '')}` : '#';
+        const fotoLink = r.foto_url && r.foto_url.startsWith('http')
+          ? `<a href="${r.foto_url}" target="_blank" class="text-emerald-600 underline">Lihat Foto</a>`
+          : `<span>${r.foto_url || 'Tanpa Foto'}</span>`;
+        return `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50 text-xs space-y-1">
+            <div class="flex justify-between font-bold text-slate-800">
+              <span>${r.nama} • ${r.tipe}</span>
+              <span class="text-orange-600">${r.waktu}</span>
+            </div>
+            <p class="text-[11px] text-slate-600">${r.lokasi} (${r.tanggal})</p>
+            <div class="flex justify-between items-center text-[10px] text-slate-500 pt-1">
+              <a href="${mapsUrl}" target="_blank" class="text-blue-600 underline">GPS: ${r.gps}</a>
+              ${fotoLink}
+            </div>
+          </div>
+        `;
+      }
+
+      if (mod === 'lab') {
+        return `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50 text-xs space-y-1.5">
+            <div class="flex justify-between items-start gap-2">
+              <span class="font-bold text-slate-800">${r.item} (${r.qty} ${r.satuan})</span>
+              ${statusBadge(r.status)}
+            </div>
+            <p class="text-[11px] text-slate-600">Spek: ${r.spesifikasi} | Urgensi: <b>${r.urgensi}</b></p>
+            <p class="text-[10px] text-slate-500">Pemohon: ${r.pemohon} • Proyek: ${r.proyek} • Est: ${formatRupiah(r.est_harga)}</p>
+            ${isAdmin ? `
+              <div class="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-200">
+                <button onclick="updateStatus('lab', '${r.id}', 'Disetujui Lab -> Proses Pengadaan')" class="bg-blue-600 text-white text-[10px] px-2 py-1 rounded font-semibold">Approve ke Pengadaan</button>
+                <button onclick="updateStatus('lab', '${r.id}', 'Barang Diterima')" class="bg-emerald-600 text-white text-[10px] px-2 py-1 rounded font-semibold">Barang Diterima</button>
+                <button onclick="updateStatus('lab', '${r.id}', 'Rejected')" class="bg-rose-500 text-white text-[10px] px-2 py-1 rounded font-semibold">Tolak</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (mod === 'klaim') {
+        const buktiLink = r.bukti_url && r.bukti_url.startsWith('http')
+          ? ` • <a href="${r.bukti_url}" target="_blank" class="text-blue-600 underline">Lihat Struk</a>`
+          : '';
+        return `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50 text-xs space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-slate-800">${r.pemohon} — ${formatRupiah(r.nominal)}</span>
+              ${statusBadge(r.status)}
+            </div>
+            <p class="text-[11px] text-slate-600">${r.kategori}: ${r.keterangan}</p>
+            <p class="text-[10px] text-slate-400">Tanggal: ${r.tanggal}${buktiLink}</p>
+            ${isAdmin ? `
+              <div class="flex gap-1.5 pt-1.5 border-t border-slate-200">
+                <button onclick="updateStatus('klaim', '${r.id}', 'Approved')" class="bg-emerald-600 text-white text-[10px] px-2 py-1 rounded font-semibold">Approve</button>
+                <button onclick="updateStatus('klaim', '${r.id}', 'Paid')" class="bg-blue-600 text-white text-[10px] px-2 py-1 rounded font-semibold">Tandai Paid</button>
+                <button onclick="updateStatus('klaim', '${r.id}', 'Rejected')" class="bg-rose-500 text-white text-[10px] px-2 py-1 rounded font-semibold">Tolak</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (mod === 'hr') {
+        return `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50 text-xs space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-slate-800">${r.pemohon} • ${r.jenis}</span>
+              ${statusBadge(r.status)}
+            </div>
+            <p class="text-[11px] text-slate-600">${r.alasan} (${r.durasi})</p>
+            <p class="text-[10px] text-slate-400">Tanggal: ${r.tanggal}</p>
+            ${isAdmin ? `
+              <div class="flex gap-1.5 pt-1.5 border-t border-slate-200">
+                <button onclick="updateStatus('hr', '${r.id}', 'Approved')" class="bg-emerald-600 text-white text-[10px] px-2 py-1 rounded font-semibold">Approve</button>
+                <button onclick="updateStatus('hr', '${r.id}', 'Rejected')" class="bg-rose-500 text-white text-[10px] px-2 py-1 rounded font-semibold">Tolak</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+    }).join('');
+  }
+
+  function refreshAllUI() {
+    const data = getLocalData();
+    const today = new Date().toISOString().split('T')[0];
+
+    const todayAbsen = data.absensi.filter(a => a.tanggal === today);
+    const latestIn = todayAbsen.find(a => a.tipe === 'Jam Masuk');
+    const latestOut = todayAbsen.find(a => a.tipe === 'Jam Keluar');
+
+    document.getElementById('clockInDisplay').textContent = latestIn ? latestIn.waktu : '--:--';
+    document.getElementById('clockInLoc').textContent = latestIn ? latestIn.lokasi : 'Belum absen';
+    document.getElementById('clockOutDisplay').textContent = latestOut ? latestOut.waktu : '--:--';
+    document.getElementById('clockOutLoc').textContent = latestOut ? latestOut.lokasi : 'Belum absen';
+
+    document.getElementById('statAbsen').textContent = data.absensi.length;
+    document.getElementById('statLab').textContent = data.lab.length;
+    document.getElementById('statKlaim').textContent = data.klaim.length;
+    document.getElementById('statHr').textContent = data.hr.length;
+
+    const recentItems = [
+      ...data.lab.slice(0, 2).map(x => ({ title: `[Lab] ${x.item} (${x.qty} ${x.satuan})`, status: x.status })),
+      ...data.klaim.slice(0, 1).map(x => ({ title: `[Klaim] ${x.kategori} (${formatRupiah(x.nominal)})`, status: x.status })),
+      ...data.hr.slice(0, 1).map(x => ({ title: `[HR] ${x.jenis} (${x.durasi})`, status: x.status }))
+    ];
+    document.getElementById('recentActivityList').innerHTML = recentItems.map(i => `
+      <div class="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
+        <span class="text-slate-700 font-medium truncate max-w-[230px]">${i.title}</span>
+        ${statusBadge(i.status)}
+      </div>
+    `).join('');
+
+    document.getElementById('riwayatAbsenList').innerHTML = data.absensi.map(a => `
+      <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+        <div>
+          <p class="font-bold text-slate-800">${a.nama} • ${a.tipe} • ${a.waktu}</p>
+          <p class="text-[11px] text-slate-500">${a.tanggal} — ${a.lokasi}</p>
+        </div>
+        <span class="text-[10px] text-blue-600 font-mono text-right max-w-[120px]">${a.gps}</span>
+      </div>
+    `).join('');
+
+    renderRequestsList();
+    renderMonitorTable();
+    lucide.createIcons();
+  }
+
+  // ==================== EXPORT EXCEL ====================
+  function exportCurrentModule() {
+    const data = getLocalData();
+    const mod = document.getElementById('monitorModuleSelect').value;
+    const rows = data[mod] || [];
+    if (!rows.length) return alert('Tidak ada data untuk di-export.');
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, mod.toUpperCase());
+    XLSX.writeFile(wb, `Laporan_${mod}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+
+  function exportAllToExcel() {
+    const data = getLocalData();
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.absensi), 'Rekap_Absensi');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.lab), 'Request_Kebutuhan_Lab');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.klaim), 'Klaim_Reimbursement');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.hr), 'Request_Cuti_Lembur');
+    XLSX.writeFile(wb, `Laporan_Operasional_Lengkap_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+
+  // Boot
+  loadOfficeInputs();
+  applySessionUI();
+  const s = getSession();
+  if (!s.loggedIn) {
+    applyPresetAccount();
+    openModal('modal-login');
+  }
+  if (initSupabase()) {
+    syncFromCloud();
+  } else {
+    refreshAllUI();
+  }
+</script>
+</body>
+</html>
