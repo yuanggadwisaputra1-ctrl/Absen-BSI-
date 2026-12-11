@@ -14,7 +14,7 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #dbe4ef;
       -webkit-tap-highlight-color: transparent;
-    } 
+    }
     .app-shell {
       max-width: 480px;
       margin: 0 auto;
@@ -256,8 +256,9 @@
       </div>
 
       <div class="flex items-center gap-2 pt-1">
-        <select id="monitorModuleSelect" onchange="renderMonitorTable()" class="text-xs font-bold bg-[#eff4f9] border border-slate-200 rounded-xl px-3 py-2 text-[#0f294a] flex-1">
-          <option value="absensi">1. Rekap Absensi (GPS & Foto)</option>
+        <select id="monitorModuleSelect" onchange="toggleSummaryControls()" class="text-xs font-bold bg-[#eff4f9] border border-slate-200 rounded-xl px-3 py-2 text-[#0f294a] flex-1">
+          <option value="rekap_tim">0. Matriks Kehadiran 16 Karyawan (Harian)</option>
+          <option value="absensi">1. Log Absensi Detail (GPS & Foto)</option>
           <option value="lab">2. Request Kebutuhan Lab (Pengadaan)</option>
           <option value="klaim">3. Pengajuan Klaim / Reimbursement</option>
           <option value="hr">4. Pengajuan Cuti, Izin & Lembur</option>
@@ -266,6 +267,20 @@
         <button onclick="exportCurrentModule()" class="btn-navy text-white text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1 shrink-0">
           <i data-lucide="download" class="w-3.5 h-3.5"></i> .XLSX
         </button>
+      </div>
+
+      <!-- Kontrol Khusus Matriks Kehadiran 16 Karyawan -->
+      <div id="teamSummaryBar" class="bg-[#eff4f9] rounded-2xl p-2.5 border border-slate-200/70 space-y-2 text-[11px]">
+        <div class="flex items-center justify-between gap-2">
+          <label for="summaryDateInput" class="font-semibold text-[#0f294a]">Tanggal Rekap:</label>
+          <input type="date" id="summaryDateInput" onchange="renderMonitorTable()" class="border border-slate-200 rounded-xl px-2.5 py-1 bg-white text-xs font-semibold text-[#0f294a]">
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto pb-0.5" id="attendanceFilterPills">
+          <button type="button" onclick="setAttFilter('ALL', this)" class="att-pill bg-[#0f294a] text-white px-2.5 py-1 rounded-full font-semibold shrink-0">Semua (16)</button>
+          <button type="button" onclick="setAttFilter('LENGKAP', this)" class="att-pill bg-white text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full font-semibold shrink-0">Lengkap</button>
+          <button type="button" onclick="setAttFilter('MASUK_SAJA', this)" class="att-pill bg-white text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full font-semibold shrink-0">Hanya Masuk</button>
+          <button type="button" onclick="setAttFilter('BELUM', this)" class="att-pill bg-white text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full font-semibold shrink-0">Belum Absen</button>
+        </div>
       </div>
 
       <div class="relative">
@@ -286,7 +301,7 @@
     <div id="settingsAdminContent" class="space-y-3.5">
       <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
         <h3 class="font-bold text-[#0f294a] text-sm">Titik Koordinat & Radius BSILAB</h3>
-        <p class="text-slate-500">Sesuaikan titik *Latitude/Longitude* gedung BSILAB dan batas radius (meter) untuk validasi jarak absen.</p>
+        <p class="text-slate-500">Sesuaikan titik Latitude/Longitude gedung BSILAB dan batas radius (meter) untuk validasi jarak absen.</p>
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="font-semibold text-slate-700 block mb-1">Latitude</label>
@@ -310,11 +325,11 @@
         <h3 class="font-bold text-[#0f294a] text-sm">Koneksi Database Cloud (Supabase)</h3>
         <div>
           <label class="font-semibold text-slate-700 block mb-1">Supabase Project URL</label>
-          <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxxx.supabase.co" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+          <input type="text" id="cfgSupabaseUrl" placeholder="https://icjjajlwifgwzmaeefiz.supabase.co" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
         </div>
         <div>
-          <label class="font-semibold text-slate-700 block mb-1">Supabase Anon Key</label>
-          <input type="password" id="cfgSupabaseKey" placeholder="eyJhbGciOi..." class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+          <label class="font-semibold text-slate-700 block mb-1">Supabase Publishable / Anon Key</label>
+          <input type="password" id="cfgSupabaseKey" placeholder="sb_publishable_..." class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
         </div>
         <button onclick="saveSupabaseConfig()" class="w-full btn-navy text-white font-semibold py-2.5 rounded-xl">
           Simpan & Hubungkan Cloud
@@ -613,7 +628,10 @@
 </div>
 
 <script>
-  const CFG_KEY = 'bsi_supabase_cfg_v1';
+  const DEFAULT_SUPABASE_URL = 'https://icjjajlwifgwzmaeefiz.supabase.co';
+  const DEFAULT_SUPABASE_KEY = 'sb_publishable_vukiyxjDQPPia-wffRnlFw_WCch6xe3';
+
+  const CFG_KEY = 'bsi_supabase_cfg_v3';
   const OFFICE_KEY = 'bsi_office_cfg_bsilab_v1';
   const SESSION_KEY = 'bsi_session_v1';
   const STORAGE_KEY = 'bsi_portal_data_v3';
@@ -635,11 +653,11 @@
   let sbClient = null;
   let currentGps = { lat: null, lng: null, text: 'Belum terdeteksi', radiusStatus: '-' };
   let currentReqFilter = 'ALL';
+  let currentAttFilter = 'ALL';
 
   const defaultOffice = { lat: -6.3455, lng: 106.6915, radius: 300 };
   const defaultSession = { name: 'Angga', div: 'Tim BSILAB', role: 'admin', loggedIn: false };
 
-  // Kosong bersih tanpa data demo
   const emptyData = {
     absensi: [],
     lab: [],
@@ -741,7 +759,10 @@
   }
 
   function getSupabaseConfig() {
-    return JSON.parse(localStorage.getItem(CFG_KEY) || '{"url":"","key":""}');
+    const saved = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+    const url = (saved.url && saved.url.trim()) || DEFAULT_SUPABASE_URL;
+    const key = (saved.key && saved.key.trim()) || DEFAULT_SUPABASE_KEY;
+    return { url, key };
   }
 
   function initSupabase() {
@@ -764,8 +785,8 @@
 
   function saveSupabaseConfig() {
     if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat mengubah koneksi cloud.');
-    const url = document.getElementById('cfgSupabaseUrl').value.trim();
-    const key = document.getElementById('cfgSupabaseKey').value.trim();
+    const url = (document.getElementById('cfgSupabaseUrl').value || '').trim() || DEFAULT_SUPABASE_URL;
+    const key = (document.getElementById('cfgSupabaseKey').value || '').trim() || DEFAULT_SUPABASE_KEY;
     localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
     if (initSupabase()) {
       syncFromCloud();
@@ -846,6 +867,7 @@
   const todayStr = new Date().toISOString().split('T')[0];
   document.getElementById('klaimDate').value = todayStr;
   document.getElementById('hrStartDate').value = todayStr;
+  document.getElementById('summaryDateInput').value = todayStr;
 
   function switchTab(tabName) {
     ['beranda', 'pengajuan', 'pantau', 'profil'].forEach(t => {
@@ -857,6 +879,53 @@
     const activeBtn = document.getElementById(`nav-${tabName}`);
     activeBtn.className = 'nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold transition';
     refreshAllUI();
+  }
+
+  function toggleSummaryControls() {
+    const mod = document.getElementById('monitorModuleSelect').value;
+    document.getElementById('teamSummaryBar').classList.toggle('hidden', mod !== 'rekap_tim');
+    renderMonitorTable();
+  }
+
+  function setAttFilter(filterKey, btnEl) {
+    currentAttFilter = filterKey;
+    document.querySelectorAll('.att-pill').forEach(b => {
+      b.className = 'att-pill bg-white text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full font-semibold shrink-0';
+    });
+    if (btnEl) {
+      btnEl.className = 'att-pill bg-[#0f294a] text-white px-2.5 py-1 rounded-full font-semibold shrink-0';
+    }
+    renderMonitorTable();
+  }
+
+  function buildDailyTeamSummary(absensiList, targetDate) {
+    const dateFiltered = (absensiList || []).filter(a => a.tanggal === targetDate);
+    return EMPLOYEES.map(emp => {
+      const empLogs = dateFiltered.filter(a => String(a.nama || '').trim().toLowerCase() === emp.trim().toLowerCase());
+      const masuk = empLogs.find(a => a.tipe === 'Jam Masuk');
+      const keluar = empLogs.find(a => a.tipe === 'Jam Keluar');
+      let statusCode = 'BELUM';
+      let statusText = 'Belum Absen';
+      if (masuk && keluar) {
+        statusCode = 'LENGKAP';
+        statusText = 'Lengkap';
+      } else if (masuk || keluar) {
+        statusCode = 'MASUK_SAJA';
+        statusText = masuk ? 'Hanya Masuk' : 'Hanya Keluar';
+      }
+      const lastLog = empLogs[0] || null;
+      return {
+        tanggal: targetDate,
+        nama: emp,
+        hak_akses: isAdminEmployee(emp) ? 'Admin (Approval & Setelan)' : 'Staf',
+        jam_masuk: masuk ? masuk.waktu : '-',
+        jam_keluar: keluar ? keluar.waktu : '-',
+        status_code: statusCode,
+        status_kehadiran: statusText,
+        lokasi_terakhir: lastLog ? (lastLog.lokasi || '-') : '-',
+        gps_terakhir: lastLog ? (lastLog.gps || '-') : '-'
+      };
+    });
   }
 
   function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -1149,6 +1218,56 @@
     const isAdmin = isAdminEmployee(session.name);
     const container = document.getElementById('monitorListContainer');
 
+    if (mod === 'rekap_tim') {
+      const targetDate = document.getElementById('summaryDateInput').value || new Date().toISOString().split('T')[0];
+      const allTeam = buildDailyTeamSummary(data.absensi, targetDate);
+      const countLengkap = allTeam.filter(x => x.status_code === 'LENGKAP').length;
+      const countMasuk = allTeam.filter(x => x.status_code === 'MASUK_SAJA').length;
+      const countBelum = allTeam.filter(x => x.status_code === 'BELUM').length;
+
+      const filteredTeam = allTeam.filter(r => {
+        const matchFilter = currentAttFilter === 'ALL' || r.status_code === currentAttFilter;
+        const matchQuery = !query || JSON.stringify(r).toLowerCase().includes(query);
+        return matchFilter && matchQuery;
+      });
+
+      const headerCard = `
+        <div class="p-3 rounded-2xl border border-slate-200/80 bg-white text-[11px] flex justify-between items-center">
+          <span class="font-bold text-[#0f294a]">Ringkasan (${targetDate})</span>
+          <div class="flex gap-2 font-semibold">
+            <span class="text-emerald-700">Lengkap: ${countLengkap}</span>
+            <span class="text-amber-700">Masuk: ${countMasuk}</span>
+            <span class="text-rose-700">Belum: ${countBelum}</span>
+          </div>
+        </div>
+      `;
+
+      const bodyCards = filteredTeam.length ? filteredTeam.map(r => {
+        const badgeStyle = r.status_code === 'LENGKAP'
+          ? 'bg-emerald-100 text-emerald-800'
+          : r.status_code === 'MASUK_SAJA'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-rose-100 text-rose-700';
+
+        return `
+          <div class="p-3 rounded-2xl border border-slate-200/70 bg-white text-xs space-y-1 shadow-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-[#0f294a]">${r.nama} <span class="text-[10px] font-normal text-slate-400">(${r.hak_akses})</span></span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}">${r.status_kehadiran}</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-600 font-mono bg-[#eff4f9] px-2.5 py-1 rounded-xl">
+              <span>Masuk: <b>${r.jam_masuk}</b></span>
+              <span>Keluar: <b>${r.jam_keluar}</b></span>
+            </div>
+            <p class="text-[10px] text-slate-500 truncate">${r.lokasi_terakhir} • ${r.gps_terakhir}</p>
+          </div>
+        `;
+      }).join('') : `<p class="text-center text-xs text-slate-400 py-6 bg-white rounded-2xl border border-slate-200/60">Tidak ada karyawan sesuai filter.</p>`;
+
+      container.innerHTML = headerCard + bodyCards;
+      return;
+    }
+
     let rows = (data[mod] || []).filter(r => JSON.stringify(r).toLowerCase().includes(query));
     if (!rows.length) {
       container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6 bg-white rounded-2xl border border-slate-200/60">Belum ada data tercatat.</p>`;
@@ -1243,11 +1362,12 @@
 
   function refreshAllUI() {
     const data = getLocalData();
+    const session = getSession();
     const today = new Date().toISOString().split('T')[0];
 
-    const todayAbsen = data.absensi.filter(a => a.tanggal === today);
-    const latestIn = todayAbsen.find(a => a.tipe === 'Jam Masuk');
-    const latestOut = todayAbsen.find(a => a.tipe === 'Jam Keluar');
+    const myTodayAbsen = data.absensi.filter(a => a.tanggal === today && String(a.nama || '').trim().toLowerCase() === session.name.trim().toLowerCase());
+    const latestIn = myTodayAbsen.find(a => a.tipe === 'Jam Masuk');
+    const latestOut = myTodayAbsen.find(a => a.tipe === 'Jam Keluar');
 
     document.getElementById('clockInDisplay').textContent = latestIn ? latestIn.waktu : '--:--';
     document.getElementById('clockInLoc').textContent = latestIn ? latestIn.lokasi : 'Belum absen';
@@ -1293,23 +1413,40 @@
   function exportCurrentModule() {
     const data = getLocalData();
     const mod = document.getElementById('monitorModuleSelect').value;
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (mod === 'rekap_tim') {
+      const targetDate = document.getElementById('summaryDateInput').value || today;
+      const summaryRows = buildDailyTeamSummary(data.absensi, targetDate).map(({ status_code, ...rest }) => rest);
+      const ws = XLSX.utils.json_to_sheet(summaryRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Harian_16_Karyawan');
+      XLSX.writeFile(wb, `BSILAB_Rekap_Kehadiran_${targetDate}.xlsx`);
+      return;
+    }
+
     const rows = data[mod] || [];
     if (!rows.length) return alert('Tidak ada data untuk di-export.');
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, mod.toUpperCase());
-    XLSX.writeFile(wb, `BSILAB_Laporan_${mod}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `BSILAB_Laporan_${mod}_${today}.xlsx`);
   }
 
   function exportAllToExcel() {
     const data = getLocalData();
+    const today = new Date().toISOString().slice(0, 10);
+    const targetDate = document.getElementById('summaryDateInput').value || today;
+    const summaryRows = buildDailyTeamSummary(data.absensi, targetDate).map(({ status_code, ...rest }) => rest);
+
     const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Rekap_Harian_Karyawan');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.absensi), 'Rekap_Absensi');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.lab), 'Request_Kebutuhan_Lab');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.klaim), 'Klaim_Reimbursement');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.hr), 'Request_Cuti_Lembur');
-    XLSX.writeFile(wb, `BSILAB_Laporan_Lengkap_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `BSILAB_Laporan_Lengkap_${today}.xlsx`);
   }
 
   loadOfficeInputs();
