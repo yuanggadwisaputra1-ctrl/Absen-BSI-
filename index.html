@@ -46,7 +46,7 @@
 <body>
 
 <div class="app-shell">
-  <!-- TOP BAR (NAVY THEME) -->
+  <!-- TOP BAR -->
   <header class="px-4 pt-4 pb-3 flex items-center justify-between text-white sticky top-0 z-20 bg-[#0f294a]/95 backdrop-blur">
     <div class="flex items-center gap-2.5">
       <div class="bg-white rounded-xl p-1.5 shadow-sm flex items-center justify-center">
@@ -70,15 +70,14 @@
 
   <!-- ==================== PAGE 1: BERANDA ==================== -->
   <main id="page-beranda" class="px-4 pt-1 space-y-4">
-    <!-- User Strip on Navy Top -->
     <div class="flex items-center justify-between text-white pb-1">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold flex items-center justify-center text-sm" id="userInitials">
-          YS
+          AG
         </div>
         <div>
-          <h2 class="font-bold text-sm text-white" id="userNameDisplay">Yuangga Saputra</h2>
-          <p class="text-[11px] text-sky-200"><span id="userDivDisplay">Geochemist / Lab</span> • <span id="userRoleBadge" class="text-emerald-300 font-semibold">Staf</span></p>
+          <h2 class="font-bold text-sm text-white" id="userNameDisplay">Angga</h2>
+          <p class="text-[11px] text-sky-200"><span id="userDivDisplay">Operasional BSILAB</span> • <span id="userRoleBadge" class="text-emerald-300 font-semibold">Admin (Approval & Setelan)</span></p>
         </div>
       </div>
       <div class="text-right">
@@ -101,7 +100,6 @@
         </button>
       </div>
 
-      <!-- Jam Masuk & Keluar -->
       <div class="grid grid-cols-2 gap-2.5">
         <div class="rounded-2xl bg-[#eff4f9] p-3 border border-slate-200/60">
           <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
@@ -122,7 +120,6 @@
         </div>
       </div>
 
-      <!-- Tombol Absen (Hijau BSILAB) -->
       <button onclick="openAttendanceModal()" class="w-full btn-bsi text-white font-bold py-3 rounded-2xl shadow-md shadow-emerald-900/15 flex items-center justify-center gap-2 text-xs sm:text-sm transition">
         <i data-lucide="scan-face" class="w-4 h-4"></i>
         <span>Absen Sekarang (GPS & Foto Wajib)</span>
@@ -231,7 +228,7 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h2 class="font-bold text-[#0f294a] text-sm">Monitoring & Export Excel</h2>
-          <p class="text-[11px] text-slate-500">Kelola persetujuan & unduh rekap (.xlsx)</p>
+          <p class="text-[11px] text-slate-500" id="approvalInfoText">Approval aktif untuk: Angga, Dika, Hikam</p>
         </div>
         <button onclick="exportAllToExcel()" class="btn-bsi text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow shrink-0">
           <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -282,52 +279,58 @@
 
   <!-- ==================== PAGE 4: PENGATURAN ==================== -->
   <main id="page-profil" class="px-4 pt-2 space-y-3.5 hidden">
-    <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
-      <h3 class="font-bold text-[#0f294a] text-sm">Titik Koordinat & Radius BSILAB</h3>
-      <p class="text-slate-500">Sesuaikan titik *Latitude/Longitude* gedung BSILAB dan batas radius (meter) untuk validasi jarak absen.</p>
-      <div class="grid grid-cols-3 gap-2">
-        <div>
-          <label class="font-semibold text-slate-700 block mb-1">Latitude</label>
-          <input type="text" id="cfgOfficeLat" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
-        </div>
-        <div>
-          <label class="font-semibold text-slate-700 block mb-1">Longitude</label>
-          <input type="text" id="cfgOfficeLng" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
-        </div>
-        <div>
-          <label class="font-semibold text-slate-700 block mb-1">Radius (m)</label>
-          <input type="number" id="cfgOfficeRadius" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
-        </div>
-      </div>
-      <button onclick="saveOfficeConfig()" class="w-full btn-bsi text-white font-semibold py-2.5 rounded-xl">
-        Simpan Titik BSILAB
-      </button>
+    <div id="settingsLockedBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-3.5 text-xs font-medium">
+      Menu pengaturan & koneksi cloud khusus untuk akun <b>Angga</b>, <b>Dika</b>, dan <b>Hikam</b>.
     </div>
 
-    <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
-      <h3 class="font-bold text-[#0f294a] text-sm">Koneksi Database Cloud (Supabase)</h3>
-      <div>
-        <label class="font-semibold text-slate-700 block mb-1">Supabase Project URL</label>
-        <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxxx.supabase.co" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+    <div id="settingsAdminContent" class="space-y-3.5">
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
+        <h3 class="font-bold text-[#0f294a] text-sm">Titik Koordinat & Radius BSILAB</h3>
+        <p class="text-slate-500">Sesuaikan titik *Latitude/Longitude* gedung BSILAB dan batas radius (meter) untuk validasi jarak absen.</p>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Latitude</label>
+            <input type="text" id="cfgOfficeLat" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Longitude</label>
+            <input type="text" id="cfgOfficeLng" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Radius (m)</label>
+            <input type="number" id="cfgOfficeRadius" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+          </div>
+        </div>
+        <button onclick="saveOfficeConfig()" class="w-full btn-bsi text-white font-semibold py-2.5 rounded-xl">
+          Simpan Titik BSILAB
+        </button>
       </div>
-      <div>
-        <label class="font-semibold text-slate-700 block mb-1">Supabase Anon Key</label>
-        <input type="password" id="cfgSupabaseKey" placeholder="eyJhbGciOi..." class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
-      </div>
-      <button onclick="saveSupabaseConfig()" class="w-full btn-navy text-white font-semibold py-2.5 rounded-xl">
-        Simpan & Hubungkan Cloud
-      </button>
-    </div>
 
-    <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
-      <h3 class="font-bold text-[#0f294a] text-sm">Backup & Reset Lokal</h3>
-      <div class="flex gap-2">
-        <button onclick="exportAllToExcel()" class="flex-1 bg-emerald-700 text-white font-semibold py-2.5 rounded-xl">
-          Backup Excel (.xlsx)
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
+        <h3 class="font-bold text-[#0f294a] text-sm">Koneksi Database Cloud (Supabase)</h3>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Supabase Project URL</label>
+          <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxxx.supabase.co" class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Supabase Anon Key</label>
+          <input type="password" id="cfgSupabaseKey" placeholder="eyJhbGciOi..." class="w-full border border-slate-200 rounded-xl p-2 bg-[#eff4f9]">
+        </div>
+        <button onclick="saveSupabaseConfig()" class="w-full btn-navy text-white font-semibold py-2.5 rounded-xl">
+          Simpan & Hubungkan Cloud
         </button>
-        <button onclick="resetDemoData()" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold py-2.5 rounded-xl">
-          Reset Data Demo
-        </button>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
+        <h3 class="font-bold text-[#0f294a] text-sm">Backup & Reset Lokal</h3>
+        <div class="flex gap-2">
+          <button onclick="exportAllToExcel()" class="flex-1 bg-emerald-700 text-white font-semibold py-2.5 rounded-xl">
+            Backup Excel (.xlsx)
+          </button>
+          <button onclick="resetDemoData()" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold py-2.5 rounded-xl">
+            Reset Data Demo
+          </button>
+        </div>
       </div>
     </div>
   </main>
@@ -364,37 +367,31 @@
         BSI
       </div>
       <h2 class="font-extrabold text-[#0f294a] text-base">BSILAB Workspace</h2>
-      <p class="text-[11px] text-slate-500">Batuan Sedimen Indonesia • Portal Internal</p>
+      <p class="text-[11px] text-slate-500">Batuan Sedimen Indonesia • Pilih Nama Karyawan</p>
     </div>
 
-    <div class="space-y-2.5 text-xs">
+    <div class="space-y-3 text-xs">
       <div>
-        <label class="font-semibold text-slate-700 block mb-1">Akun Tersedia</label>
-        <select id="loginAccountSelect" onchange="applyPresetAccount()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-[#eff4f9] font-medium text-[#0f294a]">
-          <option value="yuangga">Yuangga Saputra (Staf Geochem / Lab)</option>
-          <option value="naufal">Naufal (Staf Registrasi / Lab)</option>
-          <option value="admin">Koordinator Lab & Pengadaan (Admin)</option>
-          <option value="custom">Input Akun Manual</option>
+        <label class="font-semibold text-slate-700 block mb-1">Nama Karyawan</label>
+        <select id="loginEmployeeSelect" onchange="syncEmployeeRolePreview()" class="w-full border border-slate-200 rounded-xl p-2.5 bg-[#eff4f9] font-bold text-[#0f294a]">
+          <option value="Angga">Angga (Approval & Pengaturan)</option>
+          <option value="Dika">Dika (Approval & Pengaturan)</option>
+          <option value="Hikam">Hikam (Approval & Pengaturan)</option>
+          <option value="SADIKA">SADIKA (Staf)</option>
+          <option value="YAYONG">YAYONG (Staf)</option>
+          <option value="SUNARTO">SUNARTO (Staf)</option>
+          <option value="SETIYONO">SETIYONO (Staf)</option>
+          <option value="SIGIT">SIGIT (Staf)</option>
+          <option value="CHAIRUL">CHAIRUL (Staf)</option>
+          <option value="Vini">Vini (Staf)</option>
+          <option value="cosmas">cosmas (Staf)</option>
+          <option value="ISMAIL">ISMAIL (Staf)</option>
+          <option value="Tangguh">Tangguh (Staf)</option>
+          <option value="Zainal">Zainal (Staf)</option>
+          <option value="Erlang">Erlang (Staf)</option>
+          <option value="Naufal">Naufal (Staf)</option>
         </select>
-      </div>
-
-      <div>
-        <label class="font-semibold text-slate-700 block mb-1">Nama Pengguna</label>
-        <input type="text" id="loginNameInput" class="w-full border border-slate-200 rounded-xl p-2.5">
-      </div>
-
-      <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="font-semibold text-slate-700 block mb-1">Divisi / Peran</label>
-          <input type="text" id="loginDivInput" class="w-full border border-slate-200 rounded-xl p-2.5">
-        </div>
-        <div>
-          <label class="font-semibold text-slate-700 block mb-1">Akses</label>
-          <select id="loginRoleInput" class="w-full border border-slate-200 rounded-xl p-2.5 bg-[#eff4f9]">
-            <option value="staff">Staf</option>
-            <option value="admin">Admin / Pengadaan</option>
-          </select>
-        </div>
+        <p class="text-[10px] text-slate-500 mt-1" id="loginRoleHint">Hak akses: Approval & Pengaturan</p>
       </div>
 
       <div>
@@ -623,17 +620,30 @@
   const BUCKET_NAME = 'portal-bukti';
   const DEMO_PIN = '1234';
 
+  // Hanya Angga, Dika, dan Hikam yang punya akses Approval & Pengaturan
+  const ADMIN_EMPLOYEES = ['angga', 'dika', 'hikam'];
+
+  const EMPLOYEES = [
+    'SADIKA', 'YAYONG', 'SUNARTO', 'SETIYONO', 'SIGIT', 'CHAIRUL',
+    'Vini', 'cosmas', 'Angga', 'Dika', 'ISMAIL', 'hikam',
+    'Tangguh', 'Zainal', 'Erlang', 'Naufal'
+  ];
+
+  function isAdminEmployee(name) {
+    return ADMIN_EMPLOYEES.includes(String(name || '').trim().toLowerCase());
+  }
+
   let sbClient = null;
   let currentGps = { lat: null, lng: null, text: 'Belum terdeteksi', radiusStatus: '-' };
   let currentReqFilter = 'ALL';
 
   const defaultOffice = { lat: -6.3455, lng: 106.6915, radius: 300 };
-  const defaultSession = { name: 'Yuangga Saputra', div: 'Geochemist / Lab', role: 'staff', loggedIn: false };
+  const defaultSession = { name: 'Angga', div: 'Tim BSILAB', role: 'admin', loggedIn: false };
 
   const defaultData = {
     absensi: [{
       id: 'ABS-001',
-      nama: 'Yuangga Saputra',
+      nama: 'Angga',
       tanggal: new Date().toISOString().split('T')[0],
       tipe: 'Jam Masuk',
       waktu: '08:02',
@@ -644,7 +654,7 @@
     lab: [{
       id: 'LAB-101',
       tanggal: new Date().toISOString().split('T')[0],
-      pemohon: 'Yuangga Saputra',
+      pemohon: 'Hikam',
       kategori: 'Bahan Kimia / Reagen',
       item: 'n-Hexane Pro Analysis (2.5L)',
       spesifikasi: 'Merck Supelco, Purity >=99%',
@@ -658,7 +668,7 @@
     klaim: [{
       id: 'KLM-201',
       tanggal: new Date().toISOString().split('T')[0],
-      pemohon: 'Yuangga Saputra',
+      pemohon: 'Dika',
       kategori: 'Transport / BBM / Tol',
       nominal: 145000,
       keterangan: 'Tol & BBM pengiriman laporan analisis ke klien',
@@ -668,7 +678,7 @@
     hr: [{
       id: 'HR-301',
       tanggal: new Date().toISOString().split('T')[0],
-      pemohon: 'Yuangga Saputra',
+      pemohon: 'Naufal',
       jenis: 'Lembur (Overtime)',
       durasi: '2.5 Jam',
       alasan: 'Penyelesaian evaluasi data biomarker & QC chart',
@@ -677,27 +687,20 @@
   };
 
   function getSession() {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) || JSON.stringify(defaultSession));
+    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || JSON.stringify(defaultSession));
+    const role = isAdminEmployee(raw.name) ? 'admin' : 'staff';
+    return { ...raw, role };
   }
 
-  function applyPresetAccount() {
-    const val = document.getElementById('loginAccountSelect').value;
-    const nameEl = document.getElementById('loginNameInput');
-    const divEl = document.getElementById('loginDivInput');
-    const roleEl = document.getElementById('loginRoleInput');
-
-    if (val === 'yuangga') {
-      nameEl.value = 'Yuangga Saputra';
-      divEl.value = 'Geochemist / Lab';
-      roleEl.value = 'staff';
-    } else if (val === 'naufal') {
-      nameEl.value = 'Naufal';
-      divEl.value = 'Registrasi & Sampel Lab';
-      roleEl.value = 'staff';
-    } else if (val === 'admin') {
-      nameEl.value = 'Koordinator Lab & Pengadaan';
-      divEl.value = 'Manajemen / Pengadaan';
-      roleEl.value = 'admin';
+  function syncEmployeeRolePreview() {
+    const name = document.getElementById('loginEmployeeSelect').value;
+    const hint = document.getElementById('loginRoleHint');
+    if (isAdminEmployee(name)) {
+      hint.textContent = 'Hak akses: Approval & Pengaturan (Admin)';
+      hint.className = 'text-[10px] text-emerald-700 font-semibold mt-1';
+    } else {
+      hint.textContent = 'Hak akses: Staf (Input & Pantau)';
+      hint.className = 'text-[10px] text-slate-500 font-medium mt-1';
     }
   }
 
@@ -705,13 +708,13 @@
     const pin = document.getElementById('loginPinInput').value.trim();
     if (pin !== DEMO_PIN) return alert('PIN salah! PIN demo saat ini: 1234');
 
-    const name = document.getElementById('loginNameInput').value.trim();
-    if (!name) return alert('Nama pengguna wajib diisi.');
+    const name = document.getElementById('loginEmployeeSelect').value;
+    const role = isAdminEmployee(name) ? 'admin' : 'staff';
 
     const session = {
       name,
-      div: document.getElementById('loginDivInput').value.trim() || 'Operasional',
-      role: document.getElementById('loginRoleInput').value,
+      div: 'Tim BSILAB',
+      role,
       loggedIn: true
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -724,17 +727,23 @@
     const s = getSession();
     s.loggedIn = false;
     localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-    applyPresetAccount();
+    document.getElementById('loginEmployeeSelect').value = EMPLOYEES.includes(s.name) ? s.name : 'Angga';
+    syncEmployeeRolePreview();
     openModal('modal-login');
   }
 
   function applySessionUI() {
     const s = getSession();
+    const isAdmin = s.role === 'admin';
     document.getElementById('userNameDisplay').textContent = s.name;
     document.getElementById('userDivDisplay').textContent = s.div;
-    document.getElementById('userRoleBadge').textContent = s.role === 'admin' ? 'Admin / Pengadaan' : 'Staf';
-    const parts = s.name.split(/\s+/);
-    document.getElementById('userInitials').textContent = (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
+    document.getElementById('userRoleBadge').textContent = isAdmin ? 'Approval & Pengaturan' : 'Staf';
+
+    const clean = s.name.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    document.getElementById('userInitials').textContent = (clean.slice(0, 2) || 'BS');
+
+    document.getElementById('settingsAdminContent').classList.toggle('hidden', !isAdmin);
+    document.getElementById('settingsLockedBanner').classList.toggle('hidden', isAdmin);
   }
 
   function getOfficeConfig() {
@@ -749,6 +758,7 @@
   }
 
   function saveOfficeConfig() {
+    if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat mengubah pengaturan.');
     const off = {
       lat: parseFloat(document.getElementById('cfgOfficeLat').value) || defaultOffice.lat,
       lng: parseFloat(document.getElementById('cfgOfficeLng').value) || defaultOffice.lng,
@@ -790,6 +800,7 @@
   }
 
   function saveSupabaseConfig() {
+    if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat mengubah koneksi cloud.');
     const url = document.getElementById('cfgSupabaseUrl').value.trim();
     const key = document.getElementById('cfgSupabaseKey').value.trim();
     localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
@@ -1064,6 +1075,7 @@
   }
 
   async function updateStatus(moduleKey, id, newStatus) {
+    if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat melakukan approval.');
     const tableMap = { lab: 'request_lab', klaim: 'klaim', hr: 'request_hr' };
     if (sbClient && tableMap[moduleKey]) {
       await sbClient.from(tableMap[moduleKey]).update({ status: newStatus }).eq('id', id);
@@ -1076,6 +1088,7 @@
   }
 
   function resetDemoData() {
+    if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat mereset data.');
     if (confirm('Reset data lokal ke contoh awal?')) {
       setLocalData(defaultData);
       refreshAllUI();
@@ -1164,7 +1177,7 @@
     const session = getSession();
     const mod = document.getElementById('monitorModuleSelect').value;
     const query = document.getElementById('monitorSearch').value.toLowerCase();
-    const isAdmin = session.role === 'admin';
+    const isAdmin = isAdminEmployee(session.name);
     const container = document.getElementById('monitorListContainer');
 
     let rows = (data[mod] || []).filter(r => JSON.stringify(r).toLowerCase().includes(query));
@@ -1330,7 +1343,8 @@
   applySessionUI();
   const s = getSession();
   if (!s.loggedIn) {
-    applyPresetAccount();
+    document.getElementById('loginEmployeeSelect').value = EMPLOYEES.includes(s.name) ? s.name : 'Angga';
+    syncEmployeeRolePreview();
     openModal('modal-login');
   }
   if (initSupabase()) {
