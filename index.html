@@ -77,7 +77,7 @@
         </div>
         <div>
           <h2 class="font-bold text-sm text-white" id="userNameDisplay">Angga</h2>
-          <p class="text-[11px] text-sky-200"><span id="userDivDisplay">Operasional BSILAB</span> • <span id="userRoleBadge" class="text-emerald-300 font-semibold">Admin (Approval & Setelan)</span></p>
+          <p class="text-[11px] text-sky-200"><span id="userDivDisplay">Tim BSILAB</span> • <span id="userRoleBadge" class="text-emerald-300 font-semibold">Approval & Pengaturan</span></p>
         </div>
       </div>
       <div class="text-right">
@@ -228,7 +228,7 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h2 class="font-bold text-[#0f294a] text-sm">Monitoring & Export Excel</h2>
-          <p class="text-[11px] text-slate-500" id="approvalInfoText">Approval aktif untuk: Angga, Dika, Hikam</p>
+          <p class="text-[11px] text-slate-500">Approval aktif untuk: Angga, Dika, Hikam</p>
         </div>
         <button onclick="exportAllToExcel()" class="btn-bsi text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow shrink-0">
           <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -322,13 +322,13 @@
       </div>
 
       <div class="bg-white rounded-3xl p-4 border border-slate-200/70 shadow-sm space-y-2.5 text-xs">
-        <h3 class="font-bold text-[#0f294a] text-sm">Backup & Reset Lokal</h3>
+        <h3 class="font-bold text-[#0f294a] text-sm">Backup & Pembersihan Data Lokal</h3>
         <div class="flex gap-2">
           <button onclick="exportAllToExcel()" class="flex-1 bg-emerald-700 text-white font-semibold py-2.5 rounded-xl">
             Backup Excel (.xlsx)
           </button>
-          <button onclick="resetDemoData()" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold py-2.5 rounded-xl">
-            Reset Data Demo
+          <button onclick="clearLocalData()" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-semibold py-2.5 rounded-xl">
+            Kosongkan Data Lokal
           </button>
         </div>
       </div>
@@ -395,8 +395,8 @@
       </div>
 
       <div>
-        <label class="font-semibold text-slate-700 block mb-1">PIN Akses (Demo: 1234)</label>
-        <input type="password" id="loginPinInput" value="1234" class="w-full border border-slate-200 rounded-xl p-2.5">
+        <label class="font-semibold text-slate-700 block mb-1">PIN Akses</label>
+        <input type="password" id="loginPinInput" placeholder="Masukkan PIN (1234)" class="w-full border border-slate-200 rounded-xl p-2.5">
       </div>
     </div>
 
@@ -616,11 +616,10 @@
   const CFG_KEY = 'bsi_supabase_cfg_v1';
   const OFFICE_KEY = 'bsi_office_cfg_bsilab_v1';
   const SESSION_KEY = 'bsi_session_v1';
-  const STORAGE_KEY = 'bsi_portal_data_v2';
+  const STORAGE_KEY = 'bsi_portal_data_v3';
   const BUCKET_NAME = 'portal-bukti';
-  const DEMO_PIN = '1234';
+  const ACCESS_PIN = '1234';
 
-  // Hanya Angga, Dika, dan Hikam yang punya akses Approval & Pengaturan
   const ADMIN_EMPLOYEES = ['angga', 'dika', 'hikam'];
 
   const EMPLOYEES = [
@@ -640,50 +639,12 @@
   const defaultOffice = { lat: -6.3455, lng: 106.6915, radius: 300 };
   const defaultSession = { name: 'Angga', div: 'Tim BSILAB', role: 'admin', loggedIn: false };
 
-  const defaultData = {
-    absensi: [{
-      id: 'ABS-001',
-      nama: 'Angga',
-      tanggal: new Date().toISOString().split('T')[0],
-      tipe: 'Jam Masuk',
-      waktu: '08:02',
-      lokasi: 'BSILAB — Batuan Sedimen Indonesia',
-      gps: '-6.34550, 106.69150 (Dalam Radius)',
-      foto_url: 'Foto Terlampir'
-    }],
-    lab: [{
-      id: 'LAB-101',
-      tanggal: new Date().toISOString().split('T')[0],
-      pemohon: 'Hikam',
-      kategori: 'Bahan Kimia / Reagen',
-      item: 'n-Hexane Pro Analysis (2.5L)',
-      spesifikasi: 'Merck Supelco, Purity >=99%',
-      qty: 2,
-      satuan: 'Botol',
-      est_harga: 1850000,
-      urgensi: 'Mendesak (Urgent)',
-      proyek: 'Ekstraksi Bitumen & Fraksinasi SARA',
-      status: 'Disetujui Lab -> Proses Pengadaan'
-    }],
-    klaim: [{
-      id: 'KLM-201',
-      tanggal: new Date().toISOString().split('T')[0],
-      pemohon: 'Dika',
-      kategori: 'Transport / BBM / Tol',
-      nominal: 145000,
-      keterangan: 'Tol & BBM pengiriman laporan analisis ke klien',
-      bukti_url: '',
-      status: 'Pending'
-    }],
-    hr: [{
-      id: 'HR-301',
-      tanggal: new Date().toISOString().split('T')[0],
-      pemohon: 'Naufal',
-      jenis: 'Lembur (Overtime)',
-      durasi: '2.5 Jam',
-      alasan: 'Penyelesaian evaluasi data biomarker & QC chart',
-      status: 'Approved'
-    }]
+  // Kosong bersih tanpa data demo
+  const emptyData = {
+    absensi: [],
+    lab: [],
+    klaim: [],
+    hr: []
   };
 
   function getSession() {
@@ -706,7 +667,7 @@
 
   function submitLogin() {
     const pin = document.getElementById('loginPinInput').value.trim();
-    if (pin !== DEMO_PIN) return alert('PIN salah! PIN demo saat ini: 1234');
+    if (pin !== ACCESS_PIN) return alert('PIN akses salah!');
 
     const name = document.getElementById('loginEmployeeSelect').value;
     const role = isAdminEmployee(name) ? 'admin' : 'staff';
@@ -718,6 +679,7 @@
       loggedIn: true
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    document.getElementById('loginPinInput').value = '';
     closeModal('modal-login');
     applySessionUI();
     refreshAllUI();
@@ -728,6 +690,7 @@
     s.loggedIn = false;
     localStorage.setItem(SESSION_KEY, JSON.stringify(s));
     document.getElementById('loginEmployeeSelect').value = EMPLOYEES.includes(s.name) ? s.name : 'Angga';
+    document.getElementById('loginPinInput').value = '';
     syncEmployeeRolePreview();
     openModal('modal-login');
   }
@@ -816,10 +779,16 @@
   function getLocalData() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
-      return defaultData;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(emptyData));
+      return { absensi: [], lab: [], klaim: [], hr: [] };
     }
-    return JSON.parse(saved);
+    const parsed = JSON.parse(saved);
+    return {
+      absensi: parsed.absensi || [],
+      lab: parsed.lab || [],
+      klaim: parsed.klaim || [],
+      hr: parsed.hr || []
+    };
   }
 
   function setLocalData(data) {
@@ -1087,10 +1056,10 @@
     refreshAllUI();
   }
 
-  function resetDemoData() {
-    if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat mereset data.');
-    if (confirm('Reset data lokal ke contoh awal?')) {
-      setLocalData(defaultData);
+  function clearLocalData() {
+    if (!isAdminEmployee(getSession().name)) return alert('Hanya Angga, Dika, dan Hikam yang dapat mengosongkan data lokal.');
+    if (confirm('Kosongkan seluruh data lokal di perangkat ini?')) {
+      setLocalData({ absensi: [], lab: [], klaim: [], hr: [] });
       refreshAllUI();
     }
   }
@@ -1169,7 +1138,7 @@
           <span>${item.date}</span>
         </div>
       </div>
-    `).join('') : `<p class="text-center text-xs text-slate-400 py-8">Belum ada data pengajuan.</p>`;
+    `).join('') : `<p class="text-center text-xs text-slate-400 py-8 bg-white rounded-2xl border border-slate-200/60">Belum ada data pengajuan.</p>`;
   }
 
   function renderMonitorTable() {
@@ -1182,7 +1151,7 @@
 
     let rows = (data[mod] || []).filter(r => JSON.stringify(r).toLowerCase().includes(query));
     if (!rows.length) {
-      container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Data tidak ditemukan.</p>`;
+      container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6 bg-white rounded-2xl border border-slate-200/60">Belum ada data tercatat.</p>`;
       return;
     }
 
@@ -1295,22 +1264,26 @@
       ...data.klaim.slice(0, 1).map(x => ({ title: `[Klaim] ${x.kategori} (${formatRupiah(x.nominal)})`, status: x.status })),
       ...data.hr.slice(0, 1).map(x => ({ title: `[HR] ${x.jenis} (${x.durasi})`, status: x.status }))
     ];
-    document.getElementById('recentActivityList').innerHTML = recentItems.map(i => `
-      <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
-        <span class="text-slate-700 font-semibold truncate max-w-[225px]">${i.title}</span>
-        ${statusBadge(i.status)}
-      </div>
-    `).join('');
+    document.getElementById('recentActivityList').innerHTML = recentItems.length
+      ? recentItems.map(i => `
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+            <span class="text-slate-700 font-semibold truncate max-w-[225px]">${i.title}</span>
+            ${statusBadge(i.status)}
+          </div>
+        `).join('')
+      : `<p class="text-[11px] text-slate-400 py-2">Belum ada pengajuan masuk.</p>`;
 
-    document.getElementById('riwayatAbsenList').innerHTML = data.absensi.map(a => `
-      <div class="p-2.5 bg-[#eff4f9] rounded-2xl border border-slate-200/60 flex justify-between items-center">
-        <div>
-          <p class="font-bold text-[#0f294a]">${a.nama} • ${a.tipe} • ${a.waktu}</p>
-          <p class="text-[11px] text-slate-500">${a.tanggal} — ${a.lokasi}</p>
-        </div>
-        <span class="text-[10px] text-[#1e3a8a] font-mono text-right max-w-[120px]">${a.gps}</span>
-      </div>
-    `).join('');
+    document.getElementById('riwayatAbsenList').innerHTML = data.absensi.length
+      ? data.absensi.map(a => `
+          <div class="p-2.5 bg-[#eff4f9] rounded-2xl border border-slate-200/60 flex justify-between items-center">
+            <div>
+              <p class="font-bold text-[#0f294a]">${a.nama} • ${a.tipe} • ${a.waktu}</p>
+              <p class="text-[11px] text-slate-500">${a.tanggal} — ${a.lokasi}</p>
+            </div>
+            <span class="text-[10px] text-[#1e3a8a] font-mono text-right max-w-[120px]">${a.gps}</span>
+          </div>
+        `).join('')
+      : `<p class="text-center text-xs text-slate-400 py-6">Belum ada riwayat absensi.</p>`;
 
     renderRequestsList();
     renderMonitorTable();
