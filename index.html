@@ -1,33 +1,3 @@
-
-Percakapan dengan Gemini
-tolong sesuaikan pasword untuk Hikam, Angga dan Dika berbeda yaitu BSIlab007
-
-Your HTML file is ready
-
-Ikon HTML
-bsilab-portal-v2
- HTML 
-Password/PIN login pada portal BSILAB sudah disesuaikan:
-
-Hikam, Angga, dan Dika: menggunakan password/PIN BSIlab007 (pencocokan nama tidak sensitif huruf besar/kecil).
-
-Karyawan lainnya: tetap menggunakan PIN bawaan 1234.
-
-Apakah ada penyesuaian lanjutan yang ingin ditambahkan, misalnya pemisahan password antar-admin atau pengaturan ulang sesi login?
-
-
-Batas tercapai. Direset pada 14.47
-Batas tercapai · Direset pada 14.47
-Lihat penggunaan
-Upgrade
-
-
-
-
-
-Gemini adalah AI dan dapat membuat kesalahan.
-
-Menganalisis
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -460,7 +430,7 @@ Menganalisis
 
       <div>
         <label class="font-semibold text-slate-700 block mb-1">PIN Akses</label>
-        <input type="password" id="loginPinInput" placeholder="Masukkan PIN / Password" class="w-full border border-slate-200 rounded-xl p-2.5">
+        <input type="password" id="loginPinInput" placeholder="Masukkan PIN (1234)" class="w-full border border-slate-200 rounded-xl p-2.5">
       </div>
     </div>
 
@@ -702,17 +672,7 @@ Menganalisis
   const SESSION_KEY = 'bsi_session_v1';
   const STORAGE_KEY = 'bsi_portal_data_v3';
   const BUCKET_NAME = 'portal-bukti';
-  const DEFAULT_ACCESS_PIN = '1234';
-  const SPECIAL_PINS = {
-    hikam: 'BSIlab007',
-    angga: 'BSIlab007',
-    dika: 'BSIlab007'
-  };
-
-  function getEmployeePin(name) {
-    const key = String(name || '').trim().toLowerCase();
-    return SPECIAL_PINS[key] || DEFAULT_ACCESS_PIN;
-  }
+  const ACCESS_PIN = '1234';
 
   const ADMIN_EMPLOYEES = ['angga', 'dika', 'hikam'];
 
@@ -761,10 +721,8 @@ Menganalisis
   }
 
   function submitLogin() {
-    const name = document.getElementById('loginEmployeeSelect').value;
     const pin = document.getElementById('loginPinInput').value.trim();
-    const expectedPin = getEmployeePin(name);
-    if (pin !== expectedPin) return alert('PIN akses salah!');
+    if (pin !== ACCESS_PIN) return alert('PIN akses salah!');
 
     const name = document.getElementById('loginEmployeeSelect').value;
     const role = isAdminEmployee(name) ? 'admin' : 'staff';
@@ -1882,5 +1840,3 @@ Menganalisis
 </script>
 </body>
 </html>
-bsilab-portal-v2.html
-Menampilkan bsilab-portal-v2.html.
