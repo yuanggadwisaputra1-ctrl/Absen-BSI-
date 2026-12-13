@@ -672,8 +672,17 @@
   const SESSION_KEY = 'bsi_session_v1';
   const STORAGE_KEY = 'bsi_portal_data_v3';
   const BUCKET_NAME = 'portal-bukti';
-  const ACCESS_PIN = '1234';
+  const DEFAULT_ACCESS_PIN = '1234';
+  const SPECIAL_PINS = {
+    dika: 'BSIlab007',
+    angga: 'BSIlab007',
+    hikam: 'BSIlab007'
+  };
 
+  function getEmployeePin(name) {
+    const key = String(name || '').trim().toLowerCase();
+    return SPECIAL_PINS[key] || DEFAULT_ACCESS_PIN;
+  }
   const ADMIN_EMPLOYEES = ['angga', 'dika', 'hikam'];
 
   const EMPLOYEES = [
@@ -721,10 +730,10 @@
   }
 
   function submitLogin() {
-    const pin = document.getElementById('loginPinInput').value.trim();
-    if (pin !== ACCESS_PIN) return alert('PIN akses salah!');
-
     const name = document.getElementById('loginEmployeeSelect').value;
+    const pin = document.getElementById('loginPinInput').value.trim();
+    const expectedPin = getEmployeePin(name);
+    if (pin !== expectedPin) return alert('PIN akses salah!');
     const role = isAdminEmployee(name) ? 'admin' : 'staff';
 
     const session = {
